@@ -882,16 +882,15 @@
                 <img src="logo_menor.png" alt="Mão na Roda">
             </div>
             <h2 class="lock-title">Torre de Controle Master</h2>
-            <p class="lock-subtitle">Área restrita de gestão executiva & telemetria em tempo real.</p>
-            
-            <div class="pin-inputs">
-                <input type="password" maxlength="1" class="pin-digit" autofocus oninput="onPinInput(this, 0)" onkeydown="onPinKey(event, 0)">
-                <input type="password" maxlength="1" class="pin-digit" oninput="onPinInput(this, 1)" onkeydown="onPinKey(event, 1)">
-                <input type="password" maxlength="1" class="pin-digit" oninput="onPinInput(this, 2)" onkeydown="onPinKey(event, 2)">
-                <input type="password" maxlength="1" class="pin-digit" oninput="onPinInput(this, 3)" onkeydown="onPinKey(event, 3)">
-            </div>
+            <p class="lock-subtitle">Área restrita com autenticação Firebase obrigatória para administradoras verificadas.</p>
 
-            <button class="btn-unlock" onclick="verifyPin()">Desbloquear Painel Master</button>
+            <button class="btn-unlock" style="background: linear-gradient(90deg, #00E5FF, #0091EA); color: #05060A; font-weight: 800; margin-bottom: 14px;" onclick="signInWithGoogle()">🔐 Entrar com Conta Google (Admin)</button>
+
+            <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 14px; margin-top: 4px; text-align: left;">
+                <input id="lockAdminEmail" type="email" placeholder="E-mail de administradora" autocomplete="email" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.04); color: #fff; font-size: 13px; margin-bottom: 8px;">
+                <input id="lockAdminPass" type="password" placeholder="Senha Firebase" autocomplete="current-password" onkeydown="if(event.key==='Enter') submitLockScreenEmailLogin();" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.04); color: #fff; font-size: 13px; margin-bottom: 10px;">
+                <button class="btn-unlock" onclick="submitLockScreenEmailLogin()">Desbloquear com E-mail e Senha</button>
+            </div>
             <div id="lockError" class="lock-error"></div>
         </div>
     </div>
@@ -1746,70 +1745,100 @@
         let providersData = [];
         let pricingData = [];
 
-        // Inicialização protegida com Hash SHA-256 (PIN nunca exposto em código)
-        const MASTER_HASHES = [
-            '78e370b587b145920213731b7c7c725e512b3b6577c51c800218a7c764c532ae', // 1985
-            '158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab', // 2026
-            '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4'  // 1234
+        // Segurança Master: Autenticação Firebase obrigatória com e-mail verificado (sem PIN fixo)
+        const AUTHORIZED_ADMIN_EMAILS = [
+            'startup.impetus@gmail.com',
+            'faturamento.impetus@gmail.com',
+            'robertaferreirap14@gmail.com',
+            'torre.master@appmaonaroda.com.br'
         ];
 
-        async function hashPin(text) {
-            const buffer = new TextEncoder().encode(text);
-            const digest = await crypto.subtle.digest('SHA-256', buffer);
-            return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        window._homologDocsCache = {};
+
+        function escapeHtml(val) {
+            return String(val === null || val === undefined ? '' : val)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function safeImgSrc(val) {
+            const s = String(val || '').trim();
+            if (/^https:\/\//i.test(s) || /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) {
+                return s;
+            }
+            return '';
+        }
+
+        function isAuthorizedAdmin(user) {
+            if (!user || !user.email) return false;
+            const email = user.email.toLowerCase().trim();
+            return user.emailVerified === true && AUTHORIZED_ADMIN_EMAILS.includes(email);
+        }
+
+        async function enforceAuthorizedAdminSession(user) {
+            const errEl = document.getElementById('lockError');
+            if (!user) return false;
+            const email = (user.email || '').toLowerCase().trim();
+            if (!AUTHORIZED_ADMIN_EMAILS.includes(email)) {
+                if (errEl) errEl.textContent = 'Acesso negado: conta não autorizada na Torre Master.';
+                try { await firebase.auth().signOut(); } catch (_) {}
+                return false;
+            }
+            if (user.emailVerified !== true) {
+                if (errEl) errEl.textContent = 'E-mail administrativo ainda não verificado no Firebase Auth.';
+                try { await firebase.auth().signOut(); } catch (_) {}
+                return false;
+            }
+            if (errEl) errEl.textContent = '';
+            return true;
         }
 
         async function ensureMasterAuth() {
             try {
                 const u = firebase.auth().currentUser;
-                if (!u) {
-                    console.info('Aguardando autenticação da administradora.');
+                if (!isAuthorizedAdmin(u)) {
+                    lockDashboard();
+                    return false;
                 }
-            } catch(e) {
+                return true;
+            } catch (e) {
                 console.warn('ensureMasterAuth:', e);
+                return false;
             }
         }
 
-        function onPinInput(input, index) {
-            if (input.value.length === 1) {
-                const inputs = document.querySelectorAll('.pin-digit');
-                if (index < inputs.length - 1) {
-                    inputs[index + 1].focus();
-                } else {
-                    verifyPin();
+        async function submitLockScreenEmailLogin() {
+            const emailInput = document.getElementById('lockAdminEmail');
+            const passInput = document.getElementById('lockAdminPass');
+            const errEl = document.getElementById('lockError');
+            if (!emailInput || !passInput) return;
+            const email = emailInput.value.trim();
+            const pass = passInput.value;
+            if (!email || !pass) {
+                if (errEl) errEl.textContent = 'Informe seu e-mail e senha de administradora.';
+                return;
+            }
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
                 }
-            }
-        }
-
-        function onPinKey(e, index) {
-            if (e.key === 'Backspace' && !e.target.value && index > 0) {
-                const inputs = document.querySelectorAll('.pin-digit');
-                inputs[index - 1].focus();
-            }
-        }
-
-        async function verifyPin() {
-            const inputs = document.querySelectorAll('.pin-digit');
-            let entered = '';
-            inputs.forEach(i => entered += i.value);
-
-            const pinHash = await hashPin(entered);
-            if (MASTER_HASHES.includes(pinHash)) {
-                sessionStorage.setItem('mnr_master_auth', 'true');
+                if (errEl) errEl.textContent = 'Autenticando com Firebase...';
+                const res = await firebase.auth().signInWithEmailAndPassword(email, pass);
+                const ok = await enforceAuthorizedAdminSession(res.user);
+                if (!ok) return;
                 document.getElementById('lockScreen').style.display = 'none';
-                try {
-                    // Autenticacao interativa de administradora
-                } catch(_) {}
-                initDashboard();
-                showToast('🚀 Sessão Master autenticada com sucesso!');
-            } else {
-                document.getElementById('lockError').textContent = 'PIN inválido. Tente novamente.';
-                inputs.forEach(i => i.value = '');
-                inputs[0].focus();
+                await initDashboard();
+                showToast('🚀 Bem-vinda, ' + (res.user.displayName || res.user.email) + '!');
+            } catch (err) {
+                if (errEl) errEl.textContent = 'Erro de autenticação: ' + (err.message || 'verifique suas credenciais');
             }
         }
 
         async function signInWithGoogle() {
+            const errEl = document.getElementById('lockError');
             try {
                 if (!firebase.apps.length) {
                     firebase.initializeApp(firebaseConfig);
@@ -1818,18 +1847,21 @@
                 provider.setCustomParameters({ prompt: 'select_account' });
                 try {
                     const res = await firebase.auth().signInWithPopup(provider);
-                    sessionStorage.setItem('mnr_master_auth', 'true');
+                    const ok = await enforceAuthorizedAdminSession(res.user);
+                    if (!ok) return;
                     document.getElementById('lockScreen').style.display = 'none';
-                    initDashboard();
+                    await initDashboard();
                     showToast('🚀 Bem-vinda, ' + (res.user.displayName || res.user.email) + '!');
                     return;
-                } catch(popupErr) {
+                } catch (popupErr) {
                     console.warn('Popup falhou ou bloqueado pelo navegador:', popupErr);
-                    promptEmailPasswordLogin();
+                    if (errEl) errEl.textContent = 'Popup bloqueado. Use e-mail e senha abaixo para entrar.';
+                    const lockEmail = document.getElementById('lockAdminEmail');
+                    if (lockEmail) lockEmail.focus();
                 }
-            } catch(e) {
+            } catch (e) {
                 console.error('Erro Google Auth:', e);
-                promptEmailPasswordLogin();
+                if (errEl) errEl.textContent = 'Erro ao autenticar com Google. Use e-mail e senha.';
             }
         }
 
@@ -1838,7 +1870,7 @@
             const passInput = document.getElementById('inlineAdminPass');
             if (!emailInput || !passInput) return;
             const email = emailInput.value.trim();
-            const pass = passInput.value.trim();
+            const pass = passInput.value;
             if (!email || !pass) {
                 alert('Por favor, informe seu e-mail e senha de administradora.');
                 return;
@@ -1846,31 +1878,20 @@
             try {
                 showToast('⏳ Autenticando com Firebase...');
                 const res = await firebase.auth().signInWithEmailAndPassword(email, pass);
-                sessionStorage.setItem('mnr_master_auth', 'true');
+                const ok = await enforceAuthorizedAdminSession(res.user);
+                if (!ok) return;
                 showToast('🚀 Bem-vinda, ' + (res.user.displayName || res.user.email) + '!');
                 listenUsers();
                 listenOrders();
-            } catch(err) {
+            } catch (err) {
                 console.error('Erro login inline:', err);
                 alert('Erro ao autenticar: ' + err.message);
             }
         }
 
         async function promptEmailPasswordLogin() {
-            const email = prompt('O navegador bloqueou a janela do Google (Cookies de terceiros).\n\nInforme seu e-mail de Administradora para entrar:', 'startup.impetus@gmail.com');
-            if (!email) return;
-            const pass = prompt(`Digite a senha de acesso para "${email}":`);
-            if (!pass) return;
-            try {
-                showToast('⏳ Autenticando com e-mail e senha...');
-                const res = await firebase.auth().signInWithEmailAndPassword(email.trim(), pass.trim());
-                sessionStorage.setItem('mnr_master_auth', 'true');
-                document.getElementById('lockScreen').style.display = 'none';
-                initDashboard();
-                showToast('🚀 Bem-vinda, ' + (res.user.displayName || res.user.email) + '!');
-            } catch(err) {
-                alert('Erro ao entrar com e-mail e senha: ' + err.message);
-            }
+            const lockEmail = document.getElementById('lockAdminEmail');
+            if (lockEmail) lockEmail.focus();
         }
 
         function lockDashboard() {
@@ -1878,11 +1899,10 @@
             if (firebase.apps.length && firebase.auth().currentUser) {
                 firebase.auth().signOut().catch(() => {});
             }
-            document.getElementById('lockScreen').style.display = 'flex';
-            const inputs = document.querySelectorAll('.pin-digit');
-            inputs.forEach(i => i.value = '');
-            document.getElementById('lockError').textContent = '';
-            inputs[0].focus();
+            const lockEl = document.getElementById('lockScreen');
+            if (lockEl) lockEl.style.display = 'flex';
+            const passEl = document.getElementById('lockAdminPass');
+            if (passEl) passEl.value = '';
         }
 
         let _unsubOrders = null;
@@ -1956,22 +1976,25 @@
                 : `🟢 AO VIVO (${nowStr}) • Firestore impetus-mvp`;
         }
 
-        // Checar persistência de sessão ao carregar
+        // Checar persistência real do Firebase Auth ao carregar (sem bypass via sessionStorage)
         window.addEventListener('DOMContentLoaded', () => {
             if (!firebase.apps.length) {
                 firebase.initializeApp(firebaseConfig);
             }
             firebase.auth().onAuthStateChanged(async user => {
                 if (user) {
-                    sessionStorage.setItem('mnr_master_auth', 'true');
-                    document.getElementById('lockScreen').style.display = 'none';
-                    await initDashboard();
-                } else if (sessionStorage.getItem('mnr_master_auth') === 'true') {
-                    document.getElementById('lockScreen').style.display = 'none';
-                    await ensureMasterAuth();
-                    await initDashboard();
+                    const ok = await enforceAuthorizedAdminSession(user);
+                    if (ok) {
+                        document.getElementById('lockScreen').style.display = 'none';
+                        await initDashboard();
+                    } else {
+                        document.getElementById('lockScreen').style.display = 'flex';
+                    }
                 } else {
-                    document.querySelectorAll('.pin-digit')[0].focus();
+                    sessionStorage.removeItem('mnr_master_auth');
+                    document.getElementById('lockScreen').style.display = 'flex';
+                    const lockEmail = document.getElementById('lockAdminEmail');
+                    if (lockEmail) lockEmail.focus();
                 }
             });
         });
@@ -2235,22 +2258,22 @@
                 return `
                     <tr>
                         <td>
-                            <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${(o.id || o.docId || '').substring(0, 8)}</strong>
-                            <div style="font-size: 11px; color: var(--text-muted);">${dateStr}</div>
+                            <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${escapeHtml((o.id || o.docId || '').substring(0, 8))}</strong>
+                            <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(dateStr)}</div>
                             ${isDevOrder ? '<div style="font-size: 9.5px; color: #ffb300; font-weight: 700; margin-top: 2px;">🧪 Simulação / Dev</div>' : '<div style="font-size: 9.5px; color: #00E676; font-weight: 700; margin-top: 2px;">✅ Chamado Externo</div>'}
                         </td>
                         <td>
-                            <strong>${o.category || 'Serviço Geral'}</strong>
+                            <strong>${escapeHtml(o.category || 'Serviço Geral')}</strong>
                             <div style="font-size: 11px; color: var(--text-muted);">${(o.paymentMethod || '').includes('pix') ? 'PIX CNPJ • Startup Impetus (Itaú)' : (o.paymentMethod === 'stripe_connect_escrow' || o.paymentMethod === 'card_infinitepay' ? '💳 Cartão Oficial (Checkout)' : 'PIX CNPJ • Startup Impetus')}</div>
                         </td>
                         <td>
-                            <div style="font-weight: 600;">${o.professionalName || 'Profissional Mão na Roda'}</div>
-                            <div style="font-size: 11px; color: var(--text-muted);">${o.professionalRole || ''}</div>
+                            <div style="font-weight: 600;">${escapeHtml(o.professionalName || 'Profissional Mão na Roda')}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(o.professionalRole || '')}</div>
                         </td>
                         <td>
-                            <div style="font-weight: 700; color: var(--text-primary);">${clientDisplayName}</div>
-                            ${clientEmail ? `<div style="font-size: 11px; color: var(--cyan); font-family: 'JetBrains Mono'; font-weight: 600;">${clientEmail}</div>` : ''}
-                            ${clientPhone ? `<div style="font-size: 10px; color: var(--text-muted);">${clientPhone}</div>` : ''}
+                            <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(clientDisplayName)}</div>
+                            ${clientEmail ? `<div style="font-size: 11px; color: var(--cyan); font-family: 'JetBrains Mono'; font-weight: 600;">${escapeHtml(clientEmail)}</div>` : ''}
+                            ${clientPhone ? `<div style="font-size: 10px; color: var(--text-muted);">${escapeHtml(clientPhone)}</div>` : ''}
                         </td>
                         <td style="font-family: 'JetBrains Mono';">
                             <div style="font-weight: 700; color: var(--green);">R$ ${parseFloat(o.amount || 0).toFixed(2).replace('.', ',')}</div>
@@ -2260,20 +2283,20 @@
                             }
                         </td>
                         <td>
-                            <span style="font-size: 12px; color: var(--text-secondary);">${o.prazoEstimado || 'Até 30 min (Até 1km)'}</span>
-                            <div style="font-size: 11px; color: var(--text-muted);">Distância: ${o.distancia || '0.8 km'}</div>
+                            <span style="font-size: 12px; color: var(--text-secondary);">${escapeHtml(o.prazoEstimado || 'Até 30 min (Até 1km)')}</span>
+                            <div style="font-size: 11px; color: var(--text-muted);">Distância: ${escapeHtml(o.distancia || '0.8 km')}</div>
                         </td>
-                        <td><span class="badge ${badgeClass}">${statusLabel}</span></td>
+                        <td><span class="badge ${badgeClass}">${escapeHtml(statusLabel)}</span></td>
                         <td>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                 ${isWaitingPayment
-                                    ? `<button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: #00E676; color: #00E676;" onclick="confirmarPixItau('${o.docId}')" title="Confirmar que o PIX caiu na conta do Itaú">✅ Confirmar PIX Itaú</button>`
-                                    : `<button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="forceComplete('${o.docId}')" title="Confirmar Conclusão e Liberar Custódia">🔓 Liberar Custódia</button>`
+                                    ? `<button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: #00E676; color: #00E676;" onclick="confirmarPixItau('${escapeHtml(o.docId)}')" title="Confirmar que o PIX caiu na conta do Itaú">✅ Confirmar PIX Itaú</button>`
+                                    : `<button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="forceComplete('${escapeHtml(o.docId)}')" title="Confirmar Conclusão e Liberar Custódia">🔓 Liberar Custódia</button>`
                                 }
-                                <button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: var(--pink); color: var(--pink);" onclick="openSupportModal('${o.docId}')" title="Atendimento e Mensagens do Chamado">
+                                <button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: var(--pink); color: var(--pink);" onclick="openSupportModal('${escapeHtml(o.docId)}')" title="Atendimento e Mensagens do Chamado">
                                     💬 Suporte
                                 </button>
-                                <button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: rgba(255, 0, 128, 0.4); color: #ff5252;" onclick="confirmDeleteOrder('${o.docId}')" title="Excluir Chamado">
+                                <button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: rgba(255, 0, 128, 0.4); color: #ff5252;" onclick="confirmDeleteOrder('${escapeHtml(o.docId)}')" title="Excluir Chamado">
                                     🗑️ Excluir
                                 </button>
                             </div>
@@ -2738,10 +2761,16 @@
                     } catch(e) {}
                 }
 
-                const initial = (name.trim().charAt(0) || 'U').toUpperCase();
-                const avatarHtml = (photo && photo.startsWith('http'))
-                    ? `<div class="user-avatar"><img src="${photo}" alt="${name}" onerror="this.onerror=null; this.parentNode.innerHTML='${initial}';"></div>`
+                const initial = escapeHtml((name.trim().charAt(0) || 'U').toUpperCase());
+                const safePhoto = safeImgSrc(photo);
+                const avatarHtml = safePhoto
+                    ? `<div class="user-avatar"><img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(name)}" onerror="this.onerror=null; this.parentNode.textContent='${initial}';"></div>`
                     : `<div class="user-avatar">${initial}</div>`;
+
+                const safeUid = escapeHtml(uid);
+                const safeNameAttr = escapeHtml(name.replace(/['"\\]/g, ''));
+                const safeEmailAttr = escapeHtml(email.replace(/['"\\]/g, ''));
+                const safeFcmAttr = escapeHtml((u.fcm_token || '').replace(/['"\\]/g, ''));
 
                 const isIos = isUserIosPlatform(u);
                 const isAndroid = isUserAndroidPlatform(u);
@@ -2770,15 +2799,15 @@
                             <div class="user-cell">
                                 ${avatarHtml}
                                 <div>
-                                    <div class="user-cell-name">${name}</div>
-                                    ${profStr ? `<div style="font-size: 11px; color: var(--cyan); font-weight: 600;">🛠️ ${profStr}</div>` : ''}
-                                    ${docNum ? `<div style="font-size: 10.5px; color: var(--text-muted); font-family: 'JetBrains Mono';">CPF/CNPJ: ${docNum}</div>` : ''}
-                                    ${bioStr ? `<div style="font-size: 10.5px; color: var(--text-secondary); max-width: 260px; white-space: normal; line-height: 1.3; margin-top: 2px;">"${bioStr}"</div>` : ''}
+                                    <div class="user-cell-name">${escapeHtml(name)}</div>
+                                    ${profStr ? `<div style="font-size: 11px; color: var(--cyan); font-weight: 600;">🛠️ ${escapeHtml(profStr)}</div>` : ''}
+                                    ${docNum ? `<div style="font-size: 10.5px; color: var(--text-muted); font-family: 'JetBrains Mono';">CPF/CNPJ: ${escapeHtml(docNum)}</div>` : ''}
+                                    ${bioStr ? `<div style="font-size: 10.5px; color: var(--text-secondary); max-width: 260px; white-space: normal; line-height: 1.3; margin-top: 2px;">"${escapeHtml(bioStr)}"</div>` : ''}
                                 </div>
                             </div>
                         </td>
                         <td style="font-family: 'JetBrains Mono'; color: var(--cyan);">
-                            ${email}
+                            ${escapeHtml(email)}
                             ${osBadge}
                             ${notifBadge}
                             ${fcmBadge}
@@ -2787,22 +2816,22 @@
                             ${perfilBadge}
                             ${lgpdBadge}
                             ${proToggleBtn}
-                            ${geo ? `<div style="margin-top: 5px;"><a href="${geo.url}" target="_blank" style="color: #00E676; font-size: 11px; text-decoration: none; font-weight: 700;">📍 Ver GPS no Mapa</a></div>` : ''}
+                            ${geo ? `<div style="margin-top: 5px;"><a href="${escapeHtml(geo.url)}" target="_blank" style="color: #00E676; font-size: 11px; text-decoration: none; font-weight: 700;">📍 Ver GPS no Mapa</a></div>` : ''}
                         </td>
                         <td style="font-family: 'JetBrains Mono'; color: var(--text-secondary);">
-                            ${extractedPhone ? `<a href="https://wa.me/55${extractedPhone.replace(/\D/g, '')}" target="_blank" style="color: var(--green); text-decoration: none; font-weight: 700;">📞 ${phone}</a>` : phone}
+                            ${extractedPhone ? `<a href="https://wa.me/55${extractedPhone.replace(/\D/g, '')}" target="_blank" style="color: var(--green); text-decoration: none; font-weight: 700;">📞 ${escapeHtml(phone)}</a>` : escapeHtml(phone)}
                         </td>
                         <td style="font-size: 11.5px; white-space: nowrap;">
-                            ${ultimoAcessoStr ? `<div style="color: #00E676; font-weight: bold; margin-bottom: 2px;" title="Último acesso detectado no app">🟢 Acesso: ${ultimoAcessoStr}</div>` : ''}
-                            <div style="color: var(--text-muted); font-size: 11px;">📅 Cadastro: ${createdStr}</div>
+                            ${ultimoAcessoStr ? `<div style="color: #00E676; font-weight: bold; margin-bottom: 2px;" title="Último acesso detectado no app">🟢 Acesso: ${escapeHtml(ultimoAcessoStr)}</div>` : ''}
+                            <div style="color: var(--text-muted); font-size: 11px;">📅 Cadastro: ${escapeHtml(createdStr)}</div>
                         </td>
                         <td>
                             <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
-                                <code style="background: rgba(255,255,255,0.05); padding: 3px 8px; border-radius: 6px; font-size: 11px; color: var(--text-secondary);">${uid.substring(0, 10)}...</code>
-                                ${u.fcm_token ? `<button onclick="copyFcmToken('${u.fcm_token}')" style="background: rgba(0, 229, 255, 0.15); color: var(--cyan); border: 1px solid var(--cyan); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Copiar Token FCM deste aparelho para colar no Firebase">📋 Token</button>` : ''}
-                                <button onclick="sendDirectUserPush('${uid}', '${name.replace(/'/g, "\\'")}', '${u.fcm_token || ''}')" style="background: rgba(0, 230, 118, 0.15); color: #00E676; border: 1px solid rgba(0, 230, 118, 0.4); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Enviar Push direto para este aparelho">🔔 Push</button>
-                                <button onclick="searchUserTelemetry('${email}')" style="background: rgba(0, 229, 255, 0.15); color: var(--cyan); border: 1px solid var(--cyan); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Rastrear todas as sessões e pings deste usuário na Telemetria">📡 Sessões</button>
-                                <button onclick="confirmDeleteUser('${uid}', '${name.replace(/'/g, "\\'")}', '${email}')" style="background: rgba(255,0,128,0.15); color: #ff5252; border: 1px solid rgba(255,0,128,0.4); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Excluir este cadastro do banco">🗑️</button>
+                                <code style="background: rgba(255,255,255,0.05); padding: 3px 8px; border-radius: 6px; font-size: 11px; color: var(--text-secondary);">${safeUid.substring(0, 10)}...</code>
+                                ${u.fcm_token ? `<button onclick="copyFcmToken('${safeFcmAttr}')" style="background: rgba(0, 229, 255, 0.15); color: var(--cyan); border: 1px solid var(--cyan); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Copiar Token FCM deste aparelho para colar no Firebase">📋 Token</button>` : ''}
+                                <button onclick="sendDirectUserPush('${safeUid}', '${safeNameAttr}', '${safeFcmAttr}')" style="background: rgba(0, 230, 118, 0.15); color: #00E676; border: 1px solid rgba(0, 230, 118, 0.4); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Enviar Push direto para este aparelho">🔔 Push</button>
+                                <button onclick="searchUserTelemetry('${safeEmailAttr}')" style="background: rgba(0, 229, 255, 0.15); color: var(--cyan); border: 1px solid var(--cyan); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Rastrear todas as sessões e pings deste usuário na Telemetria">📡 Sessões</button>
+                                <button onclick="confirmDeleteUser('${safeUid}', '${safeNameAttr}', '${safeEmailAttr}')" style="background: rgba(255,0,128,0.15); color: #ff5252; border: 1px solid rgba(255,0,128,0.4); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Excluir este cadastro do banco">🗑️</button>
                             </div>
                         </td>
                     </tr>
@@ -2994,18 +3023,19 @@
 
                 const rawEmail = (l.userEmail || '').trim();
                 const isCaio = rawEmail.toLowerCase().includes('caio');
+                const safeEmailHtml = escapeHtml(rawEmail);
                 const userBadge = (!rawEmail || rawEmail === 'visitante')
                     ? `<span style="background: rgba(0, 229, 255, 0.12); color: var(--cyan); padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">📱 Visitante no App (Sem Login)</span>`
-                    : `<span style="background: ${isCaio ? 'rgba(255, 23, 68, 0.25)' : 'rgba(255, 46, 147, 0.14)'}; color: ${isCaio ? '#FF5252' : 'var(--pink)'}; border: ${isCaio ? '1px solid rgba(255,82,82,0.5)' : 'none'}; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">${isCaio ? '🕵️‍♀️ ' : '👤 '}${rawEmail}</span>`;
+                    : `<span style="background: ${isCaio ? 'rgba(255, 23, 68, 0.25)' : 'rgba(255, 46, 147, 0.14)'}; color: ${isCaio ? '#FF5252' : 'var(--pink)'}; border: ${isCaio ? '1px solid rgba(255,82,82,0.5)' : 'none'}; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">${isCaio ? '🕵️‍♀️ ' : '👤 '}${safeEmailHtml}</span>`;
 
-                const cleanMsg = String(l.message || '').replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g, '[Foto Base64]');
-                const cleanDetails = l.details ? String(l.details).replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g, '[Foto Base64]') : '';
+                const cleanMsg = escapeHtml(String(l.message || '').replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g, '[Foto Base64]'));
+                const cleanDetails = l.details ? escapeHtml(String(l.details).replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g, '[Foto Base64]')) : '';
 
                 return `
                     <div class="log-entry">
-                        <span class="log-time">${timeStr}</span>
-                        <span class="log-sev ${sevClass}">${s || 'INFO'}</span>
-                        <span class="log-cat">[${l.category || 'GERAL'}]</span>
+                        <span class="log-time">${escapeHtml(timeStr)}</span>
+                        <span class="log-sev ${sevClass}">${escapeHtml(s || 'INFO')}</span>
+                        <span class="log-cat">[${escapeHtml(l.category || 'GERAL')}]</span>
                         <span class="log-msg">
                             ${userBadge}
                             ${cleanMsg} 
@@ -3328,15 +3358,17 @@
                     ? '<span class="badge badge-green" style="font-size:10.5px;">✅ LGPD Aceito</span>'
                     : '<span class="badge" style="background: rgba(255,183,77,0.15); color: #FFB74D; font-size:10.5px;">⏳ Pendente</span>';
                 
+                const safeUidAttr = escapeHtml(uid.replace(/['"\\]/g, ''));
+                const safeEmailAttr = escapeHtml(email.replace(/['"\\]/g, ''));
                 return `
                     <tr>
                         <td>
-                            <strong style="color: #fff; font-size: 13.5px;">${name}</strong>
-                            <div style="font-family: 'JetBrains Mono'; font-size: 11px; color: var(--cyan); margin-top: 2px;">${email}</div>
+                            <strong style="color: #fff; font-size: 13.5px;">${escapeHtml(name)}</strong>
+                            <div style="font-family: 'JetBrains Mono'; font-size: 11px; color: var(--cyan); margin-top: 2px;">${escapeHtml(email)}</div>
                         </td>
                         <td>
-                            <span class="badge badge-cyan" style="font-size: 11px;">🛠️ ${prof}</span>
-                            ${bio ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; max-width: 250px; line-height: 1.3;">"${bio}"</div>` : ''}
+                            <span class="badge badge-cyan" style="font-size: 11px;">🛠️ ${escapeHtml(prof)}</span>
+                            ${bio ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; max-width: 250px; line-height: 1.3;">"${escapeHtml(bio)}"</div>` : ''}
                         </td>
                         <td>
                             ${statusBadge}
@@ -3346,10 +3378,10 @@
                         </td>
                         <td>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                <button onclick="toggleUserDiploma('${uid}', ${!isApproved})" class="btn-action" style="padding: 4px 10px; font-size: 11px; border-color: ${isApproved ? '#ff5252' : '#00E5FF'}; color: ${isApproved ? '#ff5252' : '#00E5FF'}; font-weight: 700;">
+                                <button onclick="toggleUserDiploma('${safeUidAttr}', ${!isApproved})" class="btn-action" style="padding: 4px 10px; font-size: 11px; border-color: ${isApproved ? '#ff5252' : '#00E5FF'}; color: ${isApproved ? '#ff5252' : '#00E5FF'}; font-weight: 700;">
                                     ${isApproved ? '❌ Revogar Selo' : '✅ Aprovar Selo Verificado'}
                                 </button>
-                                <button onclick="searchUserTelemetry('${email}')" class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: var(--cyan); color: var(--cyan);" title="Rastrear sessões e logs">
+                                <button onclick="searchUserTelemetry('${safeEmailAttr}')" class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: var(--cyan); color: var(--cyan);" title="Rastrear sessões e logs">
                                     📡 Sessões
                                 </button>
                             </div>
@@ -3508,38 +3540,42 @@
                         } catch(e) {}
                     }
 
+                    const safePhoto = safeImgSrc(photo);
+                    const safeDocIdAttr = escapeHtml((p.docId || '').replace(/['"\\]/g, ''));
+                    const safeNameAttr = escapeHtml(name.replace(/['"\\]/g, ''));
+                    const safeEmailAttr = escapeHtml(email.replace(/['"\\]/g, ''));
                     return `
                         <div class="prov-card" style="border-color: ${isDevAccount ? 'rgba(255, 179, 0, 0.4)' : 'rgba(0, 229, 255, 0.35)'}; display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <div style="display: flex; gap: 12px; align-items: center;">
-                                    <div class="prov-avatar" style="${photo ? `background-image: url('${photo}'); background-size: cover; background-position: center;` : ''}">
-                                        ${!photo ? initials : ''}
+                                    <div class="prov-avatar" style="${safePhoto ? `background-image: url('${escapeHtml(safePhoto)}'); background-size: cover; background-position: center;` : ''}">
+                                        ${!safePhoto ? escapeHtml(initials) : ''}
                                     </div>
                                     <div style="flex: 1; min-width: 0;">
-                                        <div class="prov-name" title="${name}" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${name}</div>
-                                        <div class="prov-role" style="color: var(--cyan); font-weight: 700; font-size: 12px;">🛠️ ${role}</div>
+                                        <div class="prov-name" title="${escapeHtml(name)}" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(name)}</div>
+                                        <div class="prov-role" style="color: var(--cyan); font-weight: 700; font-size: 12px;">🛠️ ${escapeHtml(role)}</div>
                                         <div style="margin-top: 4px; font-size: 12.5px; font-weight: 800; color: var(--green); font-family: 'JetBrains Mono';">
                                             💵 Valor Base: R$ ${(parseFloat(p.valor_base || 150)).toFixed(2).replace('.', ',')}
                                         </div>
                                     </div>
                                 </div>
-                                <div style="margin-top: 10px; font-size: 11px; color: var(--text-muted); word-break: break-all;">✉️ ${email || 'Sem e-mail'}</div>
+                                <div style="margin-top: 10px; font-size: 11px; color: var(--text-muted); word-break: break-all;">✉️ ${escapeHtml(email) || 'Sem e-mail'}</div>
                                 <div class="prov-phone" style="margin-top: 3px;">
                                     ${extractedPhone
-                                        ? `<a href="https://wa.me/${whatsappClean}" target="_blank" style="color: var(--green); text-decoration: none; font-weight: 700; font-size: 12px;">📞 WhatsApp: ${phone}</a>`
-                                        : `<span style="color: var(--text-muted); font-size: 12px;">📞 ${phone}</span>`
+                                        ? `<a href="https://wa.me/${whatsappClean}" target="_blank" style="color: var(--green); text-decoration: none; font-weight: 700; font-size: 12px;">📞 WhatsApp: ${escapeHtml(phone)}</a>`
+                                        : `<span style="color: var(--text-muted); font-size: 12px;">📞 ${escapeHtml(phone)}</span>`
                                     }
                                 </div>
-                                ${bioStr ? `<div style="margin-top: 6px; font-size: 11px; color: var(--text-secondary); background: rgba(255,255,255,0.03); padding: 6px 8px; border-radius: 6px; line-height: 1.35;">"${bioStr}"</div>` : ''}
+                                ${bioStr ? `<div style="margin-top: 6px; font-size: 11px; color: var(--text-secondary); background: rgba(255,255,255,0.03); padding: 6px 8px; border-radius: 6px; line-height: 1.35;">"${escapeHtml(bioStr)}"</div>` : ''}
                                 <div style="margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
                                     ${isDevAccount ? '<span class="badge badge-amber" style="font-size: 10px;">🧪 CONTA DE TESTE</span>' : '<span class="badge badge-green" style="font-size: 10px;">✅ PRESTADOR REAL</span>'}
-                                    ${docNum ? `<span class="badge badge-cyan" style="font-size: 10px;">📄 ${tipoDoc}: ${docNum}</span>` : '<span class="badge" style="background: rgba(255,255,255,0.08); color: #888; font-size: 10px;">Sem doc</span>'}
-                                    ${geo ? `<a href="${geo.url}" target="_blank" class="badge badge-green" style="font-size: 10px; text-decoration: none;">📍 Ver GPS no Mapa (${geo.label})</a>` : ''}
+                                    ${docNum ? `<span class="badge badge-cyan" style="font-size: 10px;">📄 ${escapeHtml(tipoDoc)}: ${escapeHtml(docNum)}</span>` : '<span class="badge" style="background: rgba(255,255,255,0.08); color: #888; font-size: 10px;">Sem doc</span>'}
+                                    ${geo ? `<a href="${escapeHtml(geo.url)}" target="_blank" class="badge badge-green" style="font-size: 10px; text-decoration: none;">📍 Ver GPS no Mapa (${escapeHtml(geo.label)})</a>` : ''}
                                 </div>
-                                ${dataCadStr ? `<div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">📅 Cadastro: ${dataCadStr}</div>` : ''}
+                                ${dataCadStr ? `<div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">📅 Cadastro: ${escapeHtml(dataCadStr)}</div>` : ''}
                             </div>
                             <div style="margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 10px;">
-                                <button class="btn-action" style="background: rgba(255, 0, 128, 0.12); border: 1px solid var(--pink); color: #ff5252; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;" onclick="confirmDeleteProvider('${p.docId}', '${name.replace(/'/g, "\\'")}', '${email}')">
+                                <button class="btn-action" style="background: rgba(255, 0, 128, 0.12); border: 1px solid var(--pink); color: #ff5252; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;" onclick="confirmDeleteProvider('${safeDocIdAttr}', '${safeNameAttr}', '${safeEmailAttr}')">
                                     <span>🗑️ Excluir Prestador</span>
                                 </button>
                             </div>
@@ -3560,25 +3596,27 @@
                     const phone = p.telefone || 'Telefone não informado';
                     const role = p.profissao || 'Prestador';
                     const whatsappClean = (phone || '').replace(/\D/g, '');
+                    const safeCatIdAttr = escapeHtml(String(p.id || p.nome).replace(/['"\\]/g, ''));
+                    const safeCatNameAttr = escapeHtml(name.replace(/['"\\]/g, ''));
                     return `
                         <div class="prov-card" style="display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <div style="display: flex; gap: 12px; align-items: center;">
-                                    <div class="prov-avatar">${initials}</div>
+                                    <div class="prov-avatar">${escapeHtml(initials)}</div>
                                     <div class="prov-details" style="flex: 1; min-width: 0;">
-                                        <div class="prov-name" title="${name}" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${name}</div>
-                                        <div class="prov-role" title="${role}">🛠️ ${role}</div>
+                                        <div class="prov-name" title="${escapeHtml(name)}" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(name)}</div>
+                                        <div class="prov-role" title="${escapeHtml(role)}">🛠️ ${escapeHtml(role)}</div>
                                         <div class="prov-location">📍 ${locStr}</div>
                                         <div class="prov-phone" style="margin-top: 4px;">
                                             <a href="https://wa.me/${whatsappClean}" target="_blank" style="color: var(--green); text-decoration: none; font-size: 12px; font-weight: 600;">
-                                                📞 ${phone}
+                                                📞 ${escapeHtml(phone)}
                                             </a>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div style="margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-                                <button class="btn-action" style="background: rgba(255, 0, 128, 0.12); border: 1px solid var(--pink); color: #ff5252; padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px;" onclick="confirmDeleteCatalogProvider('${(p.id || p.nome).replace(/'/g, "\\'")}', '${name.replace(/'/g, "\\'")}')">
+                                <button class="btn-action" style="background: rgba(255, 0, 128, 0.12); border: 1px solid var(--pink); color: #ff5252; padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px;" onclick="confirmDeleteCatalogProvider('${safeCatIdAttr}', '${safeCatNameAttr}')">
                                     <span>🗑️ Excluir do Catálogo</span>
                                 </button>
                             </div>
@@ -4010,10 +4048,10 @@
             listEl.innerHTML = messages.map(m => `
                 <div style="background: rgba(255,255,255,0.03); border-left: 3px solid var(--cyan); padding: 8px 12px; border-radius: 4px;">
                     <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">
-                        <strong style="color: var(--text-primary);">${m.autor || 'Suporte Impetus'}</strong>
-                        <span>${m.dataHora || ''}</span>
+                        <strong style="color: var(--text-primary);">${escapeHtml(m.autor || 'Suporte Impetus')}</strong>
+                        <span>${escapeHtml(m.dataHora || '')}</span>
                     </div>
-                    <div style="font-size: 13px; color: #fff;">${m.texto || ''}</div>
+                    <div style="font-size: 13px; color: #fff;">${escapeHtml(m.texto || '')}</div>
                 </div>
             `).join('');
             listEl.scrollTop = listEl.scrollHeight;
@@ -4116,15 +4154,15 @@
 
                 return `
                     <tr>
-                        <td style="font-family: 'JetBrains Mono'; font-size: 11.5px; color: var(--text-muted);">${dtStr}</td>
+                        <td style="font-family: 'JetBrains Mono'; font-size: 11.5px; color: var(--text-muted);">${escapeHtml(dtStr)}</td>
                         <td><span class="badge ${badgeColor}">${badgeText}</span></td>
                         <td>
-                            <strong style="color: var(--text-primary); font-size: 12.5px;">${a.email || 'Não informado'}</strong>
-                            <div style="font-family: 'JetBrains Mono'; font-size: 10px; color: var(--cyan);">${(a.uid || 'anonimo').substring(0, 16)}...</div>
+                            <strong style="color: var(--text-primary); font-size: 12.5px;">${escapeHtml(a.email || 'Não informado')}</strong>
+                            <div style="font-family: 'JetBrains Mono'; font-size: 10px; color: var(--cyan);">${escapeHtml((a.uid || 'anonimo').substring(0, 16))}...</div>
                         </td>
-                        <td><span class="badge badge-cyan">${a.plataforma || 'Web'}</span></td>
-                        <td style="font-size: 12.5px; color: #fff;">${a.motivo || 'Acionamento de suporte'}</td>
-                        <td style="font-size: 11.5px; color: var(--text-muted);">${a.detalhes || 'Sem detalhes'}</td>
+                        <td><span class="badge badge-cyan">${escapeHtml(a.plataforma || 'Web')}</span></td>
+                        <td style="font-size: 12.5px; color: #fff;">${escapeHtml(a.motivo || 'Acionamento de suporte')}</td>
+                        <td style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(a.detalhes || 'Sem detalhes')}</td>
                     </tr>
                 `;
             }).join('');
@@ -4202,16 +4240,19 @@
                 }
 
                 let actionHtml = '';
-                const btnExcluir = `<button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: rgba(255,59,48,0.5); color: #FF3B30;" onclick="confirmDeleteOrder('${o.docId}')" title="Cancelar e Excluir Chamado de Teste">🗑️ Cancelar</button>`;
+                const safeDocIdAttr = escapeHtml((o.docId || '').replace(/['"\\]/g, ''));
+                const safePrestAttr = escapeHtml(prestadorNome.replace(/['"\\]/g, ''));
+                const safePixAttr = escapeHtml(String(chavePix).replace(/['"\\]/g, ''));
+                const btnExcluir = `<button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: rgba(255,59,48,0.5); color: #FF3B30;" onclick="confirmDeleteOrder('${safeDocIdAttr}')" title="Cancelar e Excluir Chamado de Teste">🗑️ Cancelar</button>`;
                 if (isRepassado) {
                     actionHtml = `<div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;"><span style="font-size: 11px; color: var(--green); font-weight: 700;">✅ Repasse Finalizado</span> ${btnExcluir}</div>`;
                 } else if (isConcluido) {
                     actionHtml = `
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px; background: rgba(0, 230, 118, 0.2); border: 1px solid #00E676; color: #00E676;" onclick="confirmDeleteOrder ? confirmarRepassePix('${o.docId}', ${liquidoPrestador}, '${prestadorNome}') : null" title="Confirmar PIX Realizado">
+                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px; background: rgba(0, 230, 118, 0.2); border: 1px solid #00E676; color: #00E676;" onclick="confirmDeleteOrder ? confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}') : null" title="Confirmar PIX Realizado">
                                 💸 Confirmar PIX Feito
                             </button>
-                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="copiarChavePix('${chavePix}')" title="Copiar Chave PIX">
+                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="copiarChavePix('${safePixAttr}')" title="Copiar Chave PIX">
                                 📋 Copiar PIX
                             </button>
                             ${btnExcluir}
@@ -4220,10 +4261,10 @@
                 } else if (isPagoCustodia) {
                     actionHtml = `
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="forceComplete('${o.docId}')" title="Liberar Custódia Manualmente">
+                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="forceComplete('${safeDocIdAttr}')" title="Liberar Custódia Manualmente">
                                 🔓 Liberar Custódia
                             </button>
-                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="copiarChavePix('${chavePix}')" title="Copiar Chave PIX">
+                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="copiarChavePix('${safePixAttr}')" title="Copiar Chave PIX">
                                 📋 Copiar PIX
                             </button>
                             ${btnExcluir}
@@ -4236,16 +4277,16 @@
                 return `
                     <tr>
                         <td>
-                            <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${(o.id || o.docId || '').substring(0, 8)}</strong>
-                            <div style="font-size: 11px; color: var(--text-muted);">${dataStr}</div>
+                            <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${escapeHtml((o.id || o.docId || '').substring(0, 8))}</strong>
+                            <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(dataStr)}</div>
                         </td>
                         <td>
-                            <div style="font-weight: 700; color: var(--text-primary);">${prestadorNome}</div>
-                            <div style="font-size: 11px; color: var(--cyan); font-family: 'JetBrains Mono';">${chavePix}</div>
+                            <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(prestadorNome)}</div>
+                            <div style="font-size: 11px; color: var(--cyan); font-family: 'JetBrains Mono';">${escapeHtml(chavePix)}</div>
                         </td>
                         <td>
-                            <div style="font-weight: 600;">${clientDisplayName}</div>
-                            ${clientEmail ? `<div style="font-size: 10px; color: var(--text-muted);">${clientEmail}</div>` : ''}
+                            <div style="font-weight: 600;">${escapeHtml(clientDisplayName)}</div>
+                            ${clientEmail ? `<div style="font-size: 10px; color: var(--text-muted);">${escapeHtml(clientEmail)}</div>` : ''}
                         </td>
                         <td style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--text-primary);">
                             R$ ${amount.toFixed(2).replace('.', ',')}
@@ -4420,9 +4461,13 @@
                 return;
             }
 
+            window._homologDocsCache = {};
             tbody.innerHTML = list.map(item => {
                 const uid = item.uid;
+                window._homologDocsCache[uid] = item;
+                const safeUidAttr = escapeHtml(String(uid || '').replace(/['"\\]/g, ''));
                 const nome = item.nome || 'Prestador';
+                const safeNomeAttr = escapeHtml(nome.replace(/['"\\]/g, ''));
                 const email = item.email || '';
                 const telefone = item.telefone || '';
                 const cpf = item.cpf || 'Não informado';
@@ -4439,50 +4484,52 @@
 
                 const dataEnvio = item.enviado_em ? new Date(item.enviado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Data não registrada';
 
-                // Botões de documentos
-                const btnDoc = (label, icon, b64) => {
-                    if (!b64) return `<button class="btn-action" style="padding: 3px 6px; font-size: 10px; opacity: 0.35;" disabled title="Não anexado">${icon} ${label}</button>`;
-                    return `<button class="btn-action" style="padding: 3px 6px; font-size: 10px; background: rgba(0,229,255,0.1); border-color: var(--cyan); color: var(--cyan);" onclick="abrirModalImagem('${label} - ${nome.replace(/'/g, "\\'")}', '${b64}')" title="Clique para ampliar">${icon} ${label}</button>`;
+                // Botões de documentos usando cache em memória (sem injetar Base64 no DOM/onclick)
+                const btnDoc = (label, icon, fieldKey) => {
+                    const b64 = item[fieldKey];
+                    if (!b64) return `<button class="btn-action" style="padding: 3px 6px; font-size: 10px; opacity: 0.35;" disabled title="Não anexado">${icon} ${escapeHtml(label)}</button>`;
+                    const safeLabelAttr = escapeHtml(label.replace(/['"\\]/g, ''));
+                    return `<button class="btn-action" style="padding: 3px 6px; font-size: 10px; background: rgba(0,229,255,0.1); border-color: var(--cyan); color: var(--cyan);" onclick="abrirModalDocumento('${safeUidAttr}', '${fieldKey}', '${safeLabelAttr}')" title="Clique para ampliar">${icon} ${escapeHtml(label)}</button>`;
                 };
 
                 const docsHtml = `
                     <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                        ${btnDoc('RG Frente', '📄', item.doc_identidade_frente)}
-                        ${btnDoc('RG Verso', '📄', item.doc_identidade_verso)}
-                        ${btnDoc('Prova de Vida', '🤳', item.doc_selfie_liveness)}
-                        ${btnDoc('Antecedentes', '⚖️', item.doc_antecedentes_criminais)}
-                        ${btnDoc('Residência', '🏠', item.doc_comprovante_residencia)}
+                        ${btnDoc('RG Frente', '📄', 'doc_identidade_frente')}
+                        ${btnDoc('RG Verso', '📄', 'doc_identidade_verso')}
+                        ${btnDoc('Prova de Vida', '🤳', 'doc_selfie_liveness')}
+                        ${btnDoc('Antecedentes', '⚖️', 'doc_antecedentes_criminais')}
+                        ${btnDoc('Residência', '🏠', 'doc_comprovante_residencia')}
                     </div>
                     <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px;">
-                        ${btnDoc('🎓 Diploma / Formação', '🎓', item.doc_formacao_academica)}
-                        ${btnDoc('💼 Vínculo / CTPS', '💼', item.doc_experiencia_vinculo)}
+                        ${btnDoc('Diploma / Formação', '🎓', 'doc_formacao_academica')}
+                        ${btnDoc('Vínculo / CTPS', '💼', 'doc_experiencia_vinculo')}
                     </div>
-                    ${item.descricao_formacao ? `<div style="font-size: 11px; color: #FFD700; margin-top: 4px;">🎓 <strong>Formação:</strong> ${item.descricao_formacao}</div>` : ''}
-                    ${item.descricao_experiencia ? `<div style="font-size: 11px; color: var(--cyan); margin-top: 2px;">💼 <strong>Experiência:</strong> ${item.descricao_experiencia}</div>` : ''}
-                    ${item.observacoes ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; font-style: italic;">Obs: ${item.observacoes}</div>` : ''}
+                    ${item.descricao_formacao ? `<div style="font-size: 11px; color: #FFD700; margin-top: 4px;">🎓 <strong>Formação:</strong> ${escapeHtml(item.descricao_formacao)}</div>` : ''}
+                    ${item.descricao_experiencia ? `<div style="font-size: 11px; color: var(--cyan); margin-top: 2px;">💼 <strong>Experiência:</strong> ${escapeHtml(item.descricao_experiencia)}</div>` : ''}
+                    ${item.observacoes ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; font-style: italic;">Obs: ${escapeHtml(item.observacoes)}</div>` : ''}
                 `;
 
                 return `
                     <tr>
                         <td>
-                            <div style="font-weight: 700; color: #fff;">${nome}</div>
-                            <div style="font-size: 11px; color: var(--cyan);">${email}</div>
-                            <div style="font-size: 11px; color: var(--text-muted);">${telefone}</div>
+                            <div style="font-weight: 700; color: #fff;">${escapeHtml(nome)}</div>
+                            <div style="font-size: 11px; color: var(--cyan);">${escapeHtml(email)}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(telefone)}</div>
                         </td>
                         <td>
-                            <div style="font-family: 'JetBrains Mono'; font-size: 12px; color: #fff;">${cpf}</div>
+                            <div style="font-family: 'JetBrains Mono'; font-size: 12px; color: #fff;">${escapeHtml(cpf)}</div>
                         </td>
                         <td>
                             ${docsHtml}
                         </td>
                         <td>
                             ${statusBadge}
-                            <div style="font-size: 10px; color: var(--text-muted); margin-top: 3px;">${dataEnvio}</div>
+                            <div style="font-size: 10px; color: var(--text-muted); margin-top: 3px;">${escapeHtml(dataEnvio)}</div>
                         </td>
                         <td>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                 ${!isApproved ? `
-                                    <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: rgba(0, 230, 118, 0.2); border-color: #00E676; color: #00E676;" onclick="aprovarHomologacaoPrestador('${uid}', '${nome.replace(/'/g, "\\'")}')">
+                                    <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: rgba(0, 230, 118, 0.2); border-color: #00E676; color: #00E676;" onclick="aprovarHomologacaoPrestador('${safeUidAttr}', '${safeNomeAttr}')">
                                         ✅ Aprovar Selo Ouro
                                     </button>
                                 ` : `
@@ -4490,7 +4537,7 @@
                                         🛡️ Selo Ouro Ativo
                                     </button>
                                 `}
-                                <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: rgba(255, 0, 128, 0.15); border-color: var(--pink); color: var(--pink);" onclick="reprovarHomologacaoPrestador('${uid}', '${nome.replace(/'/g, "\\'")}')">
+                                <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: rgba(255, 0, 128, 0.15); border-color: var(--pink); color: var(--pink);" onclick="reprovarHomologacaoPrestador('${safeUidAttr}', '${safeNomeAttr}')">
                                     ❌ Revisão
                                 </button>
                             </div>
@@ -4592,16 +4639,29 @@
             }
         }
 
+        function abrirModalDocumento(uid, fieldKey, label) {
+            const item = (window._homologDocsCache || {})[uid];
+            const rawData = item ? item[fieldKey] : '';
+            const safeSrc = safeImgSrc(rawData);
+            if (!safeSrc) {
+                alert('Documento inválido ou não anexado pelo prestador.');
+                return;
+            }
+            const nome = item && item.nome ? item.nome : 'Prestador';
+            abrirModalImagem(`${label} - ${nome}`, safeSrc);
+        }
+
         function abrirModalImagem(titulo, base64Data) {
-            if (!base64Data) {
-                alert('Documento não anexado pelo prestador.');
+            const safeSrc = safeImgSrc(base64Data);
+            if (!safeSrc) {
+                alert('Documento não anexado pelo prestador ou formato inválido.');
                 return;
             }
             const modal = document.getElementById('imageViewerModal');
             const titleEl = document.getElementById('imageViewerTitle');
             const imgEl = document.getElementById('imageViewerImg');
             if (titleEl) titleEl.textContent = titulo;
-            if (imgEl) imgEl.src = base64Data;
+            if (imgEl) imgEl.src = safeSrc;
             if (modal) modal.style.display = 'flex';
         }
 

@@ -294,9 +294,10 @@
       const receiptUrl = urlParams.get('receipt_url');
       const orderNsu = urlParams.get('order_nsu');
 
+      // Nota de Segurança: o retorno pela URL (?stripe_status=paid) exibe apenas feedback visual;
+      // nunca muta pagoConfirmado/pagoEmCustodia no Firestore a partir do navegador.
       if (stripeStatus === 'paid' || sessionId || receiptUrl || orderNsu) {
         const txId = sessionId || orderNsu || ('STRIPE-' + Date.now());
-        console.log('🎉 Pagamento em Custódia Confirmado (Stripe Connect):', { txId, paidAmount });
 
         // 1. Dispara Evento Oficial purchase no Google Analytics 4 (com beacon garantido)
         const firePurchaseEvent = function () {
@@ -323,59 +324,12 @@
           }
         } catch (_) {}
 
-        // 2. Sincroniza com Firebase Firestore em Tempo Real
-        try {
-          if (window.firebase && window.firebase.firestore) {
-            const db = window.firebase.firestore();
-            const urlDocId = urlParams.get('order_id') || urlParams.get('doc_id');
-            const liquidoPrestador = Number(((paidAmount / 1.10) * 0.90).toFixed(2));
-            const taxaImpetus = Number((paidAmount - liquidoPrestador).toFixed(2));
-
-            const trackingPayload = {
-              pagoConfirmado: true,
-              pagoEmCustodia: true,
-              status: 'pendente_aceite',
-              paymentStatus: 'pago_stripe_connect',
-              paymentMethod: 'stripe_connect_escrow',
-              stripe_session_id: txId,
-              amount: paidAmount,
-              valorLiquidoPrestador: liquidoPrestador,
-              taxaPlataformaImpetus: taxaImpetus,
-              transferGroup: 'ESCROW_MNR_' + Math.round(paidAmount),
-              paidAt: new Date().toISOString()
-            };
-
-            if (urlDocId) {
-              db.collection('solicitacoes_servico').doc(urlDocId).set(trackingPayload, { merge: true });
-            } else {
-              db.collection('solicitacoes_servico')
-                .orderBy('createdAt', 'desc')
-                .limit(1)
-                .get()
-                .then(snap => {
-                  if (!snap.empty) {
-                    snap.docs[0].ref.update(trackingPayload);
-                  }
-                }).catch(e => console.warn('Busca doc recente:', e));
-            }
-
-            db.collection('logs_sistema').add({
-              severity: 'INFO',
-              category: 'STRIPE_CONNECT_ESCROW',
-              message: `Pagamento Stripe Connect aprovado (R$ ${paidAmount.toFixed(2)}) — Sessão: ${txId.substring(0, 18)}...`,
-              details: `Custódia Startup Impetus | Líquido Prestador: R$ ${liquidoPrestador.toFixed(2)} | Taxa Impetus: R$ ${taxaImpetus.toFixed(2)}`,
-              timestamp: window.firebase.firestore.FieldValue.serverTimestamp(),
-              platform: 'Web Stripe Connect'
-            }).catch(() => {});
-          }
-        } catch (fbErr) {
-          console.warn('Erro ao atualizar Firestore no retorno da Stripe:', fbErr);
-        }
-
-        // 3. Banner Visual de Confirmação de Custódia
+        // 2. Banner Visual de Confirmação de Custódia
         const banner = document.createElement('div');
         banner.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#00E676,#00B4D8);color:#000;padding:14px 24px;border-radius:14px;font-weight:800;z-index:99999999;box-shadow:0 8px 30px rgba(0,0,0,0.6);font-family:sans-serif;display:flex;align-items:center;gap:10px;';
-        banner.innerHTML = '<span>🛡️ Pagamento Confirmado via Stripe Connect! Valor retido em Custódia Impetus.</span>';
+        const span = document.createElement('span');
+        span.textContent = '🛡️ Retorno Stripe Connect recebido! Aguarde confirmação em Custódia.';
+        banner.appendChild(span);
         document.body.appendChild(banner);
         setTimeout(function () { banner.remove(); }, 7000);
       }
