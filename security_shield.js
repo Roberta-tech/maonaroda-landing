@@ -21,6 +21,18 @@
             if (now - _lastForensicLogTs < 8000) return;
             _lastForensicLogTs = now;
 
+            // Rastreamento em tempo real no Google Analytics 4 (GA4)
+            try {
+                if (typeof window.gtag === 'function') {
+                    window.gtag('event', 'alerta_seguranca_web', {
+                        event_category: 'cybersecurity',
+                        event_label: actionDesc,
+                        page_path: window.location.pathname || '/',
+                        transport_type: 'beacon'
+                    });
+                }
+            } catch (_) {}
+
             let userEmail = 'visitante_web';
             try {
                 if (window.firebase && typeof window.firebase.auth === 'function' && window.firebase.auth().currentUser) {

@@ -36,6 +36,13 @@
     <meta property="og:description" content="Conectando quem precisa de serviços a quem sabe fazer. Mais de 47 categorias de serviços e bicos autônomos com pagamento seguro por custódia. Disponível para iPhone (iOS), Android e Web.">
     <meta property="og:url" content="https://appmaonaroda.com.br/">
     <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:image" content="https://appmaonaroda.com.br/logo.oficial.png">
+    <meta property="og:image:alt" content="Mão na Roda — Aplicativo de Serviços com Custódia Segura">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Mão na Roda - App de Serviços, Trabalho Autônomo e Bicos">
+    <meta name="twitter:description" content="Contrate profissionais verificados ou trabalhe com pagamento seguro em custódia. Disponível para iOS, Android e Web.">
+    <meta name="twitter:image" content="https://appmaonaroda.com.br/logo.oficial.png">
     <link rel="canonical" href="https://appmaonaroda.com.br/">
 
     <!-- Dados Estruturados Google (Schema.org Graph Completo com Taxonomia Oficial e Rich Snippets) -->
@@ -1209,6 +1216,15 @@
                     url_origem: window.location.href
                 };
 
+                // Rastreamento GA4 / Google Ads para acionamento de suporte WhatsApp
+                if (typeof gtag === 'function') {
+                    gtag('event', 'generate_lead', {
+                        event_category: 'whatsapp_support',
+                        event_label: sourceName || 'Suporte WhatsApp',
+                        lead_source: 'landing_whatsapp'
+                    });
+                }
+
                 // Disparo de notificação sigilosa direto para startup.impetus@gmail.com
                 fetch("https://formsubmit.co/ajax/startup.impetus@gmail.com", {
                     method: "POST",
@@ -1237,6 +1253,11 @@
                     gtag('event', 'select_content', {
                         content_type: 'store_button',
                         item_id: platform === 'ios' ? 'btn_appstore_ios' : 'btn_googleplay_android'
+                    });
+                    gtag('event', 'generate_lead', {
+                        event_category: 'store_download',
+                        event_label: sourceName || platform,
+                        store_platform: platform
                     });
                 }
             } catch(e) {}
