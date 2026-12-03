@@ -3,6 +3,9 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /master.html
+Disallow: /dossie.html
+Disallow: /apresentacao.html
+Disallow: /prestadores.json
 
 # Sitemap oficial indexado pelo Google Search Console
 Sitemap: https://appmaonaroda.com.br/sitemap.xml
