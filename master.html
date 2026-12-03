@@ -17,6 +17,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 
+    <!-- Leaflet Maps (Mapa Operacional Ao Vivo) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
     <style>
         :root {
             --bg-base: #07090E;
@@ -871,6 +875,82 @@
             gap: 10px;
             z-index: 10000;
         }
+
+        /* Mapa Operacional Ao Vivo & Alertas SLA */
+        .ops-alert-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            background: linear-gradient(90deg, rgba(255, 46, 147, 0.18), rgba(0, 229, 255, 0.14));
+            border: 1px solid var(--pink);
+            box-shadow: 0 8px 24px rgba(255, 46, 147, 0.25);
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .ops-alert-banner.sla-danger {
+            background: linear-gradient(90deg, rgba(255, 61, 113, 0.28), rgba(255, 179, 0, 0.16));
+            border-color: var(--red);
+            box-shadow: 0 8px 26px rgba(255, 61, 113, 0.35);
+        }
+        .live-map-wrap {
+            position: relative;
+            width: 100%;
+            height: 360px;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border-focus);
+            background: #090D16;
+        }
+        #liveOpsMap {
+            width: 100%;
+            height: 100%;
+            background: #090D16;
+        }
+        .live-map-empty {
+            position: absolute;
+            bottom: 14px;
+            left: 14px;
+            right: 14px;
+            z-index: 500;
+            pointer-events: none;
+            background: rgba(14, 19, 31, 0.88);
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+        .ops-pin {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 0 12px currentColor;
+        }
+        .ops-pin.provider {
+            background: var(--green);
+            color: var(--green);
+        }
+        .ops-pin.order {
+            background: var(--cyan);
+            color: var(--cyan);
+            animation: opsPulse 1.5s infinite;
+        }
+        .ops-pin.sla-alert {
+            background: var(--red);
+            color: var(--red);
+            animation: opsPulse 0.9s infinite;
+        }
+        @keyframes opsPulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.7); }
+            70% { transform: scale(1.22); box-shadow: 0 0 0 12px rgba(0, 229, 255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 229, 255, 0); }
+        }
     </style>
 </head>
 <body>
@@ -1059,6 +1139,32 @@
                         </div>
                         <div class="metric-value" id="kpiRadarSessions">0</div>
                         <div class="metric-sub">Pings de atividade recente</div>
+                    </div>
+                </div>
+
+                <div id="liveOpsAlertBanner" class="ops-alert-banner">
+                    <span id="liveOpsAlertText"></span>
+                    <button class="btn-action" style="padding: 4px 10px; font-size: 11px;" onclick="document.getElementById('liveOpsAlertBanner').style.display='none'">Fechar</button>
+                </div>
+
+                <div class="panel-card" style="margin-bottom: 20px;">
+                    <div class="panel-header" style="flex-wrap: wrap; gap: 10px;">
+                        <div class="panel-title">
+                            <span>🗺️ Mapa Operacional Ao Vivo (Dados Reais)</span>
+                            <span class="badge badge-green" id="mapLiveProvidersCount">0 prestadores com GPS</span>
+                            <span class="badge badge-cyan" id="mapLiveOrdersCount">0 chamados em deslocamento</span>
+                            <span class="badge badge-red" id="mapLiveSlaAlertsCount">0 atrasos SLA</span>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" id="btnToggleOpsSound" class="btn-action" onclick="toggleOpsAlertSound()" style="font-size: 12px; padding: 6px 12px; border-color: var(--cyan); color: var(--cyan);">🔊 Som: ATIVADO</button>
+                            <button type="button" class="btn-action" onclick="fitLiveOpsMapBounds()" style="font-size: 12px; padding: 6px 12px;">🎯 Centralizar</button>
+                        </div>
+                    </div>
+                    <div class="live-map-wrap">
+                        <div id="liveOpsMap"></div>
+                        <div id="liveOpsMapEmpty" class="live-map-empty">
+                            📡 Conectado ao Firestore em tempo real • Aguardando primeiro prestador ou chamado com GPS ativo
+                        </div>
                     </div>
                 </div>
 
@@ -2022,6 +2128,11 @@
                 precos: 'Tabela Oficial de Preços (60 Categorias)'
             };
             document.getElementById('pageTitle').textContent = titles[tabId] || 'Torre de Controle';
+            if (tabId === 'radar' && window._liveOpsMap) {
+                setTimeout(() => {
+                    try { window._liveOpsMap.invalidateSize(); } catch (_) {}
+                }, 80);
+            }
         }
 
         function showToast(msg) {
@@ -2077,6 +2188,7 @@
                 }
                 
                 // Conectar Listeners em Tempo Real (reiniciando conexões anteriores com segurança)
+                initLiveOpsMap();
                 listenOrders();
                 listenUsers();
                 listenLogs();
@@ -2151,6 +2263,8 @@
                 renderOrders(ordersData);
                 renderCustodia(ordersData);
                 updateOrderMetrics(ordersData);
+                updateLiveOpsMap();
+                checkLiveOperationalAlerts(ordersData);
             }, async err => {
                 console.warn('Erro ao escutar solicitacoes_servico, reconectando auth:', err);
                 await ensureMasterAuth();
@@ -2255,19 +2369,10 @@
 
                 const clientPhone = matchedUser ? (matchedUser.phone_number || matchedUser.phoneNumber || matchedUser.telefone || '') : '';
 
-                let slaBadgeHtml = '';
-                if (o.status === 'em_andamento' && o.aceitoEm) {
-                    const aceitoMs = parseAnyTimestampMs(o.aceitoEm);
-                    if (aceitoMs > 0) {
-                        const mins = Math.max(0, Math.floor((Date.now() - aceitoMs) / 60000));
-                        const distMatch = String(o.distancia || '').replace(',', '.').match(/[\d.]+/);
-                        const distKm = distMatch ? (String(o.distancia || '').toLowerCase().includes(' m') && !String(o.distancia || '').toLowerCase().includes('km') ? parseFloat(distMatch[0]) / 1000 : parseFloat(distMatch[0])) : 2.0;
-                        const slaLimitMins = distKm <= 1.0 ? 30 : 60;
-                        if (mins > slaLimitMins) {
-                            slaBadgeHtml = `<div style="margin-top: 4px;"><span class="badge" style="background: rgba(255, 59, 48, 0.2); color: #FF5252; border: 1px solid #FF5252; font-size: 9.5px;">🚨 ATRASO NO DESLOCAMENTO (${mins} min)</span></div>`;
-                        }
-                    }
-                }
+                const slaState = getOrderSlaState(o);
+                const slaBadgeHtml = slaState.overdue
+                    ? `<div style="margin-top: 4px;"><span class="badge" style="background: rgba(255, 59, 48, 0.2); color: #FF5252; border: 1px solid #FF5252; font-size: 9.5px;">🚨 ATRASO NO DESLOCAMENTO (${slaState.mins} min)</span></div>`
+                    : '';
 
                 let liveGpsHtml = '';
                 if (typeof o.providerLat === 'number' && typeof o.providerLng === 'number') {
@@ -2682,6 +2787,7 @@
                 if (ordersData && ordersData.length > 0) {
                     renderOrders(ordersData);
                 }
+                updateLiveOpsMap();
             }, async err => {
                 console.warn('Erro ao escutar users, reconectando auth:', err);
                 await ensureMasterAuth();
@@ -4692,6 +4798,258 @@
         function fecharModalImagem() {
             const modal = document.getElementById('imageViewerModal');
             if (modal) modal.style.display = 'none';
+        }
+
+        // ============================================================
+        // MAPA OPERACIONAL AO VIVO & ENGINE DE ALERTAS SONOROS / SLA
+        // ============================================================
+        window._liveOpsMap = null;
+        window._liveOpsLayer = null;
+        window._liveOpsBounds = [];
+        window._opsAlertSoundEnabled = true;
+        window._opsInitialSnapshotDone = false;
+        window._opsSeenOrderIds = new Set();
+        window._opsSeenSlaAlertIds = new Set();
+        window._opsWatchdogInterval = null;
+
+        function toggleOpsAlertSound() {
+            window._opsAlertSoundEnabled = !window._opsAlertSoundEnabled;
+            const btn = document.getElementById('btnToggleOpsSound');
+            if (btn) {
+                btn.textContent = window._opsAlertSoundEnabled ? '🔊 Som: ATIVADO' : '🔇 Som: MUDO';
+                btn.style.borderColor = window._opsAlertSoundEnabled ? 'var(--cyan)' : 'var(--border)';
+                btn.style.color = window._opsAlertSoundEnabled ? 'var(--cyan)' : 'var(--text-muted)';
+            }
+        }
+
+        function playOpsAlertTone(kind) {
+            if (!window._opsAlertSoundEnabled) return;
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                const ctx = new Ctx();
+                const now = ctx.currentTime;
+                const freqs = kind === 'sla' ? [880, 660, 880] : [587.33, 880];
+                freqs.forEach((f, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = kind === 'sla' ? 'sawtooth' : 'sine';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.14);
+                    gain.gain.setValueAtTime(0.08, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.13);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.13);
+                });
+                setTimeout(() => { try { ctx.close(); } catch (_) {} }, 900);
+            } catch (_) {}
+        }
+
+        function showLiveOpsAlertBanner(text, isSlaDanger) {
+            const banner = document.getElementById('liveOpsAlertBanner');
+            const label = document.getElementById('liveOpsAlertText');
+            if (!banner || !label) return;
+            label.textContent = text;
+            banner.classList.toggle('sla-danger', Boolean(isSlaDanger));
+            banner.style.display = 'flex';
+        }
+
+        function getOrderSlaState(o) {
+            if (!o || o.status !== 'em_andamento' || !o.aceitoEm) {
+                return { overdue: false, mins: 0, limit: 60 };
+            }
+            const aceitoMs = parseAnyTimestampMs(o.aceitoEm);
+            if (!aceitoMs || aceitoMs <= 0) {
+                return { overdue: false, mins: 0, limit: 60 };
+            }
+            const mins = Math.max(0, Math.floor((Date.now() - aceitoMs) / 60000));
+            const rawDist = String(o.distancia || '');
+            const distMatch = rawDist.replace(',', '.').match(/[\d.]+/);
+            const distKm = distMatch
+                ? (rawDist.toLowerCase().includes(' m') && !rawDist.toLowerCase().includes('km')
+                    ? parseFloat(distMatch[0]) / 1000
+                    : parseFloat(distMatch[0]))
+                : 2.0;
+            const limit = distKm <= 1.0 ? 30 : 60;
+            return { overdue: mins > limit, mins, limit };
+        }
+
+        function extractRealLatLng(obj) {
+            if (!obj || typeof obj !== 'object') return null;
+            let lat = typeof obj.providerLat === 'number' ? obj.providerLat : null;
+            let lng = typeof obj.providerLng === 'number' ? obj.providerLng : null;
+            if (lat === null || lng === null) {
+                const loc = obj.location || obj.localizacao || obj;
+                if (loc && typeof loc === 'object') {
+                    lat = typeof loc.latitude === 'number' ? loc.latitude : (typeof loc._lat === 'number' ? loc._lat : (typeof loc.lat === 'number' ? loc.lat : null));
+                    lng = typeof loc.longitude === 'number' ? loc.longitude : (typeof loc._long === 'number' ? loc._long : (typeof loc.lng === 'number' ? loc.lng : null));
+                }
+            }
+            if (typeof lat !== 'number' || typeof lng !== 'number' || Number.isNaN(lat) || Number.isNaN(lng)) return null;
+            if (Math.abs(lat) < 0.0001 && Math.abs(lng) < 0.0001) return null;
+            if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+            return [lat, lng];
+        }
+
+        function initLiveOpsMap() {
+            const container = document.getElementById('liveOpsMap');
+            if (!container || typeof L === 'undefined') return;
+            if (!window._liveOpsMap) {
+                window._liveOpsMap = L.map('liveOpsMap', { zoomControl: true }).setView([-21.7845, -48.1780], 12);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap &copy; CARTO'
+                }).addTo(window._liveOpsMap);
+                window._liveOpsLayer = L.layerGroup().addTo(window._liveOpsMap);
+            }
+            if (!window._opsWatchdogInterval) {
+                window._opsWatchdogInterval = setInterval(() => {
+                    if (Array.isArray(ordersData) && ordersData.length > 0) {
+                        updateLiveOpsMap();
+                        checkLiveOperationalAlerts(ordersData);
+                    }
+                }, 15000);
+            }
+        }
+
+        function fitLiveOpsMapBounds() {
+            if (!window._liveOpsMap) return;
+            if (Array.isArray(window._liveOpsBounds) && window._liveOpsBounds.length > 0) {
+                window._liveOpsMap.fitBounds(L.latLngBounds(window._liveOpsBounds), { padding: [36, 36], maxZoom: 15 });
+            } else {
+                window._liveOpsMap.setView([-21.7845, -48.1780], 12);
+            }
+        }
+
+        function updateLiveOpsMap() {
+            if (!window._liveOpsMap || !window._liveOpsLayer) {
+                initLiveOpsMap();
+            }
+            if (!window._liveOpsMap || !window._liveOpsLayer) return;
+
+            window._liveOpsLayer.clearLayers();
+            window._liveOpsBounds = [];
+
+            let providersWithGps = 0;
+            let activeOrdersWithGps = 0;
+            let slaAlertsCount = 0;
+
+            (usersData || []).forEach(u => {
+                const roleStr = String(u.perfil || u.role || '').toLowerCase();
+                const isProvider = u.modo_prestador_habilitado === true ||
+                    roleStr.includes('prestador') ||
+                    roleStr.includes('profissional') ||
+                    Boolean(String(u.profissao || u.especialidade || '').trim());
+                if (!isProvider || u.is_online === false) return;
+
+                const coords = extractRealLatLng(u);
+                if (!coords) return;
+                providersWithGps++;
+                window._liveOpsBounds.push(coords);
+
+                const name = escapeHtml(u.display_name || u.displayName || u.nome || 'Prestador Online');
+                const role = escapeHtml(u.profissao || u.categoria || 'Especialista');
+                const icon = L.divIcon({
+                    className: '',
+                    html: '<div class="ops-pin provider"></div>',
+                    iconSize: [16, 16],
+                    iconAnchor: [8, 8]
+                });
+                L.marker(coords, { icon })
+                    .bindPopup(`<strong>🟢 ${name}</strong><br><span>${role}</span><br><small>Prestador Online (GPS real)</small>`)
+                    .addTo(window._liveOpsLayer);
+            });
+
+            (ordersData || []).forEach(o => {
+                if (o.status !== 'em_andamento' && o.status !== 'pendente_aceite') return;
+                const sla = getOrderSlaState(o);
+                if (sla.overdue) slaAlertsCount++;
+
+                const coords = (typeof o.providerLat === 'number' && typeof o.providerLng === 'number')
+                    ? extractRealLatLng({ providerLat: o.providerLat, providerLng: o.providerLng })
+                    : null;
+                if (!coords) return;
+
+                activeOrdersWithGps++;
+                window._liveOpsBounds.push(coords);
+
+                const cat = escapeHtml(o.category || 'Serviço');
+                const prof = escapeHtml(o.professionalName || 'Prestador');
+                const cli = escapeHtml(o.clientName || 'Cliente');
+                const pinClass = sla.overdue ? 'ops-pin sla-alert' : 'ops-pin order';
+                const icon = L.divIcon({
+                    className: '',
+                    html: `<div class="${pinClass}"></div>`,
+                    iconSize: [18, 18],
+                    iconAnchor: [9, 9]
+                });
+                const slaTxt = sla.overdue ? `<br><strong style="color:#FF3D71;">🚨 ATRASO SLA (${sla.mins} min)</strong>` : '';
+                L.marker(coords, { icon })
+                    .bindPopup(`<strong>⚡ ${cat}</strong><br>Prestador: ${prof}<br>Cliente: ${cli}${slaTxt}`)
+                    .addTo(window._liveOpsLayer);
+            });
+
+            const provBadge = document.getElementById('mapLiveProvidersCount');
+            const ordBadge = document.getElementById('mapLiveOrdersCount');
+            const slaBadge = document.getElementById('mapLiveSlaAlertsCount');
+            const emptyBanner = document.getElementById('liveOpsMapEmpty');
+            if (provBadge) provBadge.textContent = `${providersWithGps} prestador${providersWithGps === 1 ? '' : 'es'} com GPS`;
+            if (ordBadge) ordBadge.textContent = `${activeOrdersWithGps} chamado${activeOrdersWithGps === 1 ? '' : 's'} em deslocamento`;
+            if (slaBadge) slaBadge.textContent = `${slaAlertsCount} atraso${slaAlertsCount === 1 ? '' : 's'} SLA`;
+            if (emptyBanner) {
+                emptyBanner.style.display = (providersWithGps + activeOrdersWithGps) === 0 ? 'block' : 'none';
+            }
+        }
+
+        function checkLiveOperationalAlerts(orders) {
+            const list = Array.isArray(orders) ? orders : [];
+            if (!window._opsInitialSnapshotDone) {
+                list.forEach(o => {
+                    const oid = o.id || o.docId;
+                    if (!oid) return;
+                    window._opsSeenOrderIds.add(oid);
+                    if (getOrderSlaState(o).overdue) {
+                        window._opsSeenSlaAlertIds.add(oid);
+                    }
+                });
+                window._opsInitialSnapshotDone = true;
+                return;
+            }
+
+            let newOrderTriggered = null;
+            let newSlaTriggered = null;
+
+            list.forEach(o => {
+                const oid = o.id || o.docId;
+                if (!oid) return;
+                if (!window._opsSeenOrderIds.has(oid)) {
+                    window._opsSeenOrderIds.add(oid);
+                    if (o.status !== 'cancelado' && o.status !== 'concluido') {
+                        newOrderTriggered = o;
+                    }
+                }
+                const sla = getOrderSlaState(o);
+                if (sla.overdue && !window._opsSeenSlaAlertIds.has(oid)) {
+                    window._opsSeenSlaAlertIds.add(oid);
+                    newSlaTriggered = { order: o, mins: sla.mins };
+                }
+            });
+
+            if (newSlaTriggered) {
+                playOpsAlertTone('sla');
+                showLiveOpsAlertBanner(
+                    `🚨 ALERTA SLA: Chamado "${newSlaTriggered.order.category || 'Serviço'}" (${newSlaTriggered.order.professionalName || 'Prestador'}) ultrapassou o prazo (${newSlaTriggered.mins} min em deslocamento).`,
+                    true
+                );
+            } else if (newOrderTriggered) {
+                playOpsAlertTone('order');
+                const val = parseFloat(newOrderTriggered.amount || 0).toFixed(2).replace('.', ',');
+                showLiveOpsAlertBanner(
+                    `🔔 NOVO CHAMADO AO VIVO: ${newOrderTriggered.category || 'Serviço'} — R$ ${val} (${newOrderTriggered.clientName || 'Cliente'})`,
+                    false
+                );
+            }
         }
 
     </script>
