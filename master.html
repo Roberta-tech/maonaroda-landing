@@ -2,11 +2,17 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://unpkg.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://firebasestorage.googleapis.com https://*.googleusercontent.com https://unpkg.com https://appmaonaroda.com.br; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://ipwho.is https://tile.openstreetmap.org https://*.tile.openstreetmap.org; frame-src 'self' https://impetus-mvp.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Torre de Controle Master — Mão na Roda</title>
     <link rel="icon" type="image/png" href="logo_menor.png">
+    <script>window.__MNR_MASTER_LOCKDOWN__ = true;</script>
     <script src="security_shield.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,6 +65,20 @@
             min-height: 100vh;
             display: flex;
             overflow-x: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        input, textarea, select, .allow-select {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        @media print {
+            html, body {
+                display: none !important;
+                visibility: hidden !important;
+            }
         }
 
         /* Lock Screen Modal */
@@ -1854,13 +1874,66 @@
         let providersData = [];
         let pricingData = [];
 
-        // Segurança Master: Autenticação Firebase obrigatória com e-mail verificado (sem PIN fixo)
-        const AUTHORIZED_ADMIN_EMAILS = [
-            'startup.impetus@gmail.com',
-            'faturamento.impetus@gmail.com',
-            'robertaferreirap14@gmail.com',
-            'torre.master@appmaonaroda.com.br'
-        ];
+        // Segurança Master: Autenticação Firebase obrigatória com e-mail verificado
+        // Lista de administradores protegida por hash SHA-256 (zero e-mails em texto puro no código-fonte)
+        const AUTHORIZED_ADMIN_SHA256 = Object.freeze([
+            '3c9c039fb3eae9981e945bc3295e8f53bdb800ef7cb68c2d9f3fe99db2da570f',
+            '06a7a5cfd403809bc63f6d6a5d716a868237af2f66f38d10ebebfdbfc65c943d',
+            '4ebc720307afcb365b8f0df8eed57d41364ac0b308992ebaf1792f1777717f3b',
+            'ccefaa13eff475b8c458e2647b9cbba6df6f13f509d416dadebffab62c899de7'
+        ]);
+
+        // Controle Anti-Força-Bruta e Auto-Lock por Inatividade (15 minutos)
+        const MASTER_MAX_LOGIN_FAILS = 5;
+        const MASTER_LOCKOUT_MS = 60 * 1000;
+        const MASTER_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+        let _failedLoginCount = 0;
+        let _loginLockUntil = 0;
+        let _idleTimerId = null;
+
+        async function sha256Hex(text) {
+            const data = new TextEncoder().encode(String(text || '').toLowerCase().trim());
+            const hashBuf = await crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(hashBuf))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        }
+
+        function checkLoginRateLimit(errEl) {
+            const now = Date.now();
+            if (_loginLockUntil > now) {
+                const secs = Math.ceil((_loginLockUntil - now) / 1000);
+                if (errEl) errEl.textContent = `🛡️ Muitas tentativas falhas. Aguarde ${secs}s para tentar novamente.`;
+                return false;
+            }
+            return true;
+        }
+
+        function registerFailedLoginAttempt(emailTried) {
+            _failedLoginCount += 1;
+            if (_failedLoginCount >= MASTER_MAX_LOGIN_FAILS) {
+                _loginLockUntil = Date.now() + MASTER_LOCKOUT_MS;
+                _failedLoginCount = 0;
+                try {
+                    if (typeof window.__mnrReportSecurityEvent === 'function') {
+                        window.__mnrReportSecurityEvent('Bloqueio Anti-Força-Bruta na Torre Master (5 erros seguidos)');
+                    }
+                } catch (_) {}
+            }
+        }
+
+        function resetMasterIdleTimer() {
+            if (_idleTimerId) clearTimeout(_idleTimerId);
+            const lockEl = document.getElementById('lockScreen');
+            if (lockEl && lockEl.style.display !== 'none') return;
+            _idleTimerId = setTimeout(() => {
+                lockDashboard('Sessão bloqueada automaticamente após 15 minutos de inatividade.');
+            }, MASTER_IDLE_TIMEOUT_MS);
+        }
+
+        ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(ev => {
+            window.addEventListener(ev, resetMasterIdleTimer, { passive: true });
+        });
 
         window._homologDocsCache = {};
 
@@ -1881,18 +1954,23 @@
             return '';
         }
 
-        function isAuthorizedAdmin(user) {
-            if (!user || !user.email) return false;
-            const email = user.email.toLowerCase().trim();
-            return user.emailVerified === true && AUTHORIZED_ADMIN_EMAILS.includes(email);
+        async function isAuthorizedAdmin(user) {
+            if (!user || !user.email || user.emailVerified !== true) return false;
+            const digest = await sha256Hex(user.email);
+            return AUTHORIZED_ADMIN_SHA256.includes(digest);
         }
 
         async function enforceAuthorizedAdminSession(user) {
             const errEl = document.getElementById('lockError');
             if (!user) return false;
-            const email = (user.email || '').toLowerCase().trim();
-            if (!AUTHORIZED_ADMIN_EMAILS.includes(email)) {
+            const digest = await sha256Hex(user.email || '');
+            if (!AUTHORIZED_ADMIN_SHA256.includes(digest)) {
                 if (errEl) errEl.textContent = 'Acesso negado: conta não autorizada na Torre Master.';
+                try {
+                    if (typeof window.__mnrReportSecurityEvent === 'function') {
+                        window.__mnrReportSecurityEvent('Tentativa de login não autorizado na Torre Master');
+                    }
+                } catch (_) {}
                 try { await firebase.auth().signOut(); } catch (_) {}
                 return false;
             }
@@ -1901,20 +1979,22 @@
                 try { await firebase.auth().signOut(); } catch (_) {}
                 return false;
             }
+            _failedLoginCount = 0;
+            _loginLockUntil = 0;
             if (errEl) errEl.textContent = '';
+            resetMasterIdleTimer();
             return true;
         }
 
         async function ensureMasterAuth() {
             try {
                 const u = firebase.auth().currentUser;
-                if (!isAuthorizedAdmin(u)) {
+                if (!(await isAuthorizedAdmin(u))) {
                     lockDashboard();
                     return false;
                 }
                 return true;
             } catch (e) {
-                console.warn('ensureMasterAuth:', e);
                 return false;
             }
         }
@@ -1924,6 +2004,7 @@
             const passInput = document.getElementById('lockAdminPass');
             const errEl = document.getElementById('lockError');
             if (!emailInput || !passInput) return;
+            if (!checkLoginRateLimit(errEl)) return;
             const email = emailInput.value.trim();
             const pass = passInput.value;
             if (!email || !pass) {
@@ -1934,24 +2015,31 @@
                 if (!firebase.apps.length) {
                     firebase.initializeApp(firebaseConfig);
                 }
+                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION);
                 if (errEl) errEl.textContent = 'Autenticando com Firebase...';
                 const res = await firebase.auth().signInWithEmailAndPassword(email, pass);
                 const ok = await enforceAuthorizedAdminSession(res.user);
-                if (!ok) return;
+                if (!ok) {
+                    registerFailedLoginAttempt(email);
+                    return;
+                }
                 document.getElementById('lockScreen').style.display = 'none';
                 await initDashboard();
                 showToast('🚀 Bem-vinda, ' + (res.user.displayName || res.user.email) + '!');
             } catch (err) {
-                if (errEl) errEl.textContent = 'Erro de autenticação: ' + (err.message || 'verifique suas credenciais');
+                registerFailedLoginAttempt(email);
+                if (errEl) errEl.textContent = 'Erro de autenticação: verifique suas credenciais.';
             }
         }
 
         async function signInWithGoogle() {
             const errEl = document.getElementById('lockError');
+            if (!checkLoginRateLimit(errEl)) return;
             try {
                 if (!firebase.apps.length) {
                     firebase.initializeApp(firebaseConfig);
                 }
+                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION);
                 const provider = new firebase.auth.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
                 try {
@@ -1963,13 +2051,11 @@
                     showToast('🚀 Bem-vinda, ' + (res.user.displayName || res.user.email) + '!');
                     return;
                 } catch (popupErr) {
-                    console.warn('Popup falhou ou bloqueado pelo navegador:', popupErr);
                     if (errEl) errEl.textContent = 'Popup bloqueado. Use e-mail e senha abaixo para entrar.';
                     const lockEmail = document.getElementById('lockAdminEmail');
                     if (lockEmail) lockEmail.focus();
                 }
             } catch (e) {
-                console.error('Erro Google Auth:', e);
                 if (errEl) errEl.textContent = 'Erro ao autenticar com Google. Use e-mail e senha.';
             }
         }
@@ -1986,6 +2072,7 @@
             }
             try {
                 showToast('⏳ Autenticando com Firebase...');
+                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION);
                 const res = await firebase.auth().signInWithEmailAndPassword(email, pass);
                 const ok = await enforceAuthorizedAdminSession(res.user);
                 if (!ok) return;
@@ -1993,8 +2080,8 @@
                 listenUsers();
                 listenOrders();
             } catch (err) {
-                console.error('Erro login inline:', err);
-                alert('Erro ao autenticar: ' + err.message);
+                registerFailedLoginAttempt(email);
+                alert('Erro ao autenticar: verifique suas credenciais.');
             }
         }
 
@@ -2003,8 +2090,27 @@
             if (lockEmail) lockEmail.focus();
         }
 
-        function lockDashboard() {
+        function purgeSensitiveMemoryAndDom() {
+            try { if (typeof _unsubOrders === 'function') { _unsubOrders(); _unsubOrders = null; } } catch (_) {}
+            try { if (typeof _unsubUsers === 'function') { _unsubUsers(); _unsubUsers = null; } } catch (_) {}
+            try { if (typeof _unsubLogs === 'function') { _unsubLogs(); _unsubLogs = null; } } catch (_) {}
+            ordersData = [];
+            usersData = [];
+            logsData = [];
+            providersData = [];
+            window._homologDocsCache = {};
+            try {
+                document.querySelectorAll('tbody').forEach(tb => { tb.innerHTML = ''; });
+            } catch (_) {}
+        }
+
+        function lockDashboard(reasonMsg) {
+            if (_idleTimerId) {
+                clearTimeout(_idleTimerId);
+                _idleTimerId = null;
+            }
             sessionStorage.removeItem('mnr_master_auth');
+            purgeSensitiveMemoryAndDom();
             if (firebase.apps.length && firebase.auth().currentUser) {
                 firebase.auth().signOut().catch(() => {});
             }
@@ -2012,7 +2118,14 @@
             if (lockEl) lockEl.style.display = 'flex';
             const passEl = document.getElementById('lockAdminPass');
             if (passEl) passEl.value = '';
+            const errEl = document.getElementById('lockError');
+            if (errEl && reasonMsg) errEl.textContent = '🛡️ ' + reasonMsg;
         }
+
+        // Hook de emergência chamado pelo security_shield.js caso DevTools/F12 seja detectado
+        window.__mnrEmergencyLockdown = function (reason) {
+            lockDashboard('Sessão encerrada por segurança: ' + (reason || 'Inspeção detectada'));
+        };
 
         let _unsubOrders = null;
         let _unsubUsers = null;
@@ -2085,11 +2198,12 @@
                 : `🟢 AO VIVO (${nowStr}) • Firestore impetus-mvp`;
         }
 
-        // Checar persistência real do Firebase Auth ao carregar (sem bypass via sessionStorage)
+        // Checar persistência real do Firebase Auth ao carregar (sessão efêmera SESSION — morre ao fechar aba)
         window.addEventListener('DOMContentLoaded', () => {
             if (!firebase.apps.length) {
                 firebase.initializeApp(firebaseConfig);
             }
+            firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
             firebase.auth().onAuthStateChanged(async user => {
                 if (user) {
                     const ok = await enforceAuthorizedAdminSession(user);
@@ -2100,6 +2214,7 @@
                         document.getElementById('lockScreen').style.display = 'flex';
                     }
                 } else {
+                    purgeSensitiveMemoryAndDom();
                     sessionStorage.removeItem('mnr_master_auth');
                     document.getElementById('lockScreen').style.display = 'flex';
                     const lockEmail = document.getElementById('lockAdminEmail');
