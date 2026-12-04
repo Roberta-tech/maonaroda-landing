@@ -4056,25 +4056,28 @@
                 return;
             }
 
-            tbody.innerHTML = list.map((item, idx) => `
-                <tr id="row-price-${idx}">
+            tbody.innerHTML = list.map((item) => {
+                const realIdx = activePricing.indexOf(item);
+                const safeIdx = realIdx >= 0 ? realIdx : 0;
+                return `
+                <tr id="row-price-${safeIdx}">
                     <td>
-                        <strong style="color: var(--cyan); font-size: 14px;">${item.categoria}</strong>
+                        <strong style="color: var(--cyan); font-size: 14px;">${escapeHtml(item.categoria)}</strong>
                     </td>
-                    <td style="color: var(--text-secondary); font-size: 12.5px;">${item.modalidade}</td>
+                    <td style="color: var(--text-secondary); font-size: 12.5px;">${escapeHtml(item.modalidade)}</td>
                     <td>
                         <input type="text" 
-                               id="price-val-${idx}" 
+                               id="price-val-${safeIdx}" 
                                class="edit-price-input" 
-                               value="${item.preco || ''}" 
+                               value="${escapeHtml(item.preco || '')}" 
                                placeholder="Ex: 150,00 (diária)"
                                title="Clique para editar o preço de referência">
                     </td>
                     <td>
                         <input type="text" 
-                               id="price-obs-${idx}" 
+                               id="price-obs-${safeIdx}" 
                                class="edit-obs-input" 
-                               value="${item.observacao || ''}" 
+                               value="${escapeHtml(item.observacao || '')}" 
                                placeholder="Diretrizes do serviço"
                                title="Clique para editar a observação da categoria">
                     </td>
@@ -4082,20 +4085,21 @@
                         <div style="display: flex; gap: 6px; align-items: center;">
                             <button class="btn-action" 
                                     style="padding: 6px 10px; font-size: 12px; border-color: var(--cyan); color: var(--cyan);" 
-                                    onclick="savePriceRow(${idx})" 
+                                    onclick="savePriceRow(${safeIdx})" 
                                     title="Salvar alteração desta categoria na nuvem">
                                 💾 Salvar
                             </button>
                             <button class="btn-action" 
                                     style="padding: 6px 10px; font-size: 12px; border-color: var(--pink); color: var(--pink);" 
-                                    onclick="deleteCategory(${idx})" 
+                                    onclick="deleteCategory(${safeIdx})" 
                                     title="Excluir categoria da plataforma">
                                 🗑️ Excluir
                             </button>
                         </div>
                     </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
         }
 
         async function savePriceRow(idx) {
