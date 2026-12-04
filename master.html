@@ -910,6 +910,9 @@
             height: 100%;
             background: #090D16;
         }
+        #liveOpsMap .leaflet-tile-pane {
+            filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
+        }
         .live-map-empty {
             position: absolute;
             bottom: 14px;
@@ -4893,9 +4896,9 @@
             if (!container || typeof L === 'undefined') return;
             if (!window._liveOpsMap) {
                 window._liveOpsMap = L.map('liveOpsMap', { zoomControl: true }).setView([-21.7845, -48.1780], 12);
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap &copy; CARTO'
+                    attribution: '&copy; OpenStreetMap'
                 }).addTo(window._liveOpsMap);
                 window._liveOpsLayer = L.layerGroup().addTo(window._liveOpsMap);
             }
