@@ -7,7 +7,7 @@
     <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://unpkg.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://firebasestorage.googleapis.com https://*.googleusercontent.com https://unpkg.com https://appmaonaroda.com.br; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://ipwho.is https://tile.openstreetmap.org https://*.tile.openstreetmap.org; frame-src 'self' https://impetus-mvp.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://unpkg.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://firebasestorage.googleapis.com https://*.googleusercontent.com https://unpkg.com https://appmaonaroda.com.br; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://ipwho.is https://server.arcgisonline.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org; frame-src 'self' https://impetus-mvp.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self';">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Torre de Controle Master — Mão na Roda</title>
@@ -5015,9 +5015,9 @@
             if (!container || typeof L === 'undefined') return;
             if (!window._liveOpsMap) {
                 window._liveOpsMap = L.map('liveOpsMap', { zoomControl: true }).setView([-21.7845, -48.1780], 12);
-                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap'
+                    attribution: '&copy; Esri &amp; OpenStreetMap'
                 }).addTo(window._liveOpsMap);
                 window._liveOpsLayer = L.layerGroup().addTo(window._liveOpsMap);
             }
