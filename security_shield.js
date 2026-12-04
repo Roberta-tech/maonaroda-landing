@@ -68,6 +68,64 @@
         } catch (_) {}
     }
 
+    // Expõe gatilho seguro de auditoria forense para módulos internos da Torre Master
+    try {
+        Object.defineProperty(window, '__mnrReportSecurityEvent', {
+            value: function (desc) {
+                sendForensicSecurityAlert(String(desc || 'Evento de segurança'));
+            },
+            writable: false,
+            configurable: false
+        });
+    } catch (_) {}
+
+    const IS_MASTER_LOCKDOWN =
+        window.__MNR_MASTER_LOCKDOWN__ === true ||
+        /\/master\.html$/i.test(window.location.pathname || '');
+
+    let _lockdownTriggered = false;
+    function triggerMasterSecurityLockdown(reason) {
+        if (!IS_MASTER_LOCKDOWN || _lockdownTriggered) return;
+        _lockdownTriggered = true;
+        sendForensicSecurityAlert('LOCKDOWN TORRE MASTER: ' + reason);
+        try {
+            if (typeof window.__mnrEmergencyLockdown === 'function') {
+                window.__mnrEmergencyLockdown(reason);
+            }
+        } catch (_) {}
+        try {
+            if (window.firebase && typeof window.firebase.auth === 'function' && window.firebase.auth().currentUser) {
+                window.firebase.auth().signOut().catch(function () {});
+            }
+        } catch (_) {}
+        try { sessionStorage.clear(); } catch (_) {}
+
+        try {
+            const existing = document.getElementById('mnrSecurityLockdownOverlay');
+            if (existing) return;
+            const overlay = document.createElement('div');
+            overlay.id = 'mnrSecurityLockdownOverlay';
+            overlay.setAttribute(
+                'style',
+                'position:fixed;inset:0;z-index:2147483647;background:#05070C;color:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Plus Jakarta Sans,system-ui,-apple-system,sans-serif;text-align:center;'
+            );
+            overlay.innerHTML =
+                '<div style="max-width:460px;background:#0E131F;border:1px solid rgba(255,61,113,0.45);border-radius:18px;padding:32px;box-shadow:0 25px 60px rgba(0,0,0,0.85);">' +
+                '<div style="font-size:38px;margin-bottom:12px;">🛡️</div>' +
+                '<h2 style="font-size:20px;font-weight:800;color:#FF3D71;margin:0 0 10px;">Sessão Encerrada — Blindagem Ativa</h2>' +
+                '<p style="font-size:13px;line-height:1.55;color:#CBD5E1;margin:0 0 18px;">Inspeção de navegador (DevTools/F12) detectada na Torre Master. Por segurança, sua sessão foi encerrada, a memória local foi limpa e este evento foi registrado na Auditoria Forense.</p>' +
+                '<button id="mnrReloadAfterLockdown" style="background:linear-gradient(135deg,#00E5FF,#FF2E93);color:#05070C;border:none;border-radius:10px;padding:11px 20px;font-weight:800;font-size:13px;cursor:pointer;">Fechei o inspetor — Recarregar</button>' +
+                '</div>';
+            (document.body || document.documentElement).appendChild(overlay);
+            const btn = document.getElementById('mnrReloadAfterLockdown');
+            if (btn) {
+                btn.addEventListener('click', function () {
+                    window.location.reload();
+                });
+            }
+        } catch (_) {}
+    }
+
     // 1. Desativar completamente todos os métodos de console para evitar vazamento de memória e dados
     if (window.console) {
         const noop = function () {};
@@ -100,20 +158,22 @@
             sendForensicSecurityAlert('Tentativa de abrir DevTools (Tecla F12)');
             e.preventDefault();
             e.stopPropagation();
+            if (IS_MASTER_LOCKDOWN) triggerMasterSecurityLockdown('Tecla F12 pressionada');
             return false;
         }
 
         const isCtrlOrMeta = e.ctrlKey || e.metaKey;
         const key = (e.key || '').toLowerCase();
 
-        // Ctrl + Shift + I (DevTools)
-        // Ctrl + Shift + J (Console)
-        // Ctrl + Shift + C (Element Inspector)
-        // Ctrl + Shift + K (Firefox Console)
-        if (isCtrlOrMeta && e.shiftKey && (key === 'i' || key === 'j' || key === 'c' || key === 'k')) {
-            sendForensicSecurityAlert('Tentativa de Inspeção de Código (Ctrl+Shift+' + key.toUpperCase() + ')');
+        // Ctrl + Shift + I / J / C / K / E (Windows/Linux) e Cmd + Opt + I / J / C / U (Mac)
+        if (
+            (isCtrlOrMeta && e.shiftKey && (key === 'i' || key === 'j' || key === 'c' || key === 'k' || key === 'e')) ||
+            (e.metaKey && e.altKey && (key === 'i' || key === 'j' || key === 'c' || key === 'u'))
+        ) {
+            sendForensicSecurityAlert('Tentativa de Inspeção de Código (Atalho DevTools: ' + key.toUpperCase() + ')');
             e.preventDefault();
             e.stopPropagation();
+            if (IS_MASTER_LOCKDOWN) triggerMasterSecurityLockdown('Atalho de DevTools bloqueado');
             return false;
         }
 
@@ -122,6 +182,7 @@
             sendForensicSecurityAlert('Tentativa de exibir Código-Fonte (Ctrl+U)');
             e.preventDefault();
             e.stopPropagation();
+            if (IS_MASTER_LOCKDOWN) triggerMasterSecurityLockdown('Tentativa de ver código-fonte');
             return false;
         }
 
@@ -135,11 +196,27 @@
 
         // Ctrl + P (Imprimir / salvar PDF de tela)
         if (isCtrlOrMeta && key === 'p') {
+            sendForensicSecurityAlert('Tentativa de Imprimir/Exportar PDF (Ctrl+P)');
             e.preventDefault();
             e.stopPropagation();
             return false;
         }
     }, { capture: true });
+
+    // 3b. Na Torre Master: bloquear cópia/recorte de dados sensíveis fora de campos de formulário
+    if (IS_MASTER_LOCKDOWN) {
+        ['copy', 'cut'].forEach(function (evName) {
+            document.addEventListener(evName, function (e) {
+                const tag = (e.target && e.target.tagName ? e.target.tagName : '').toUpperCase();
+                const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.closest && e.target.closest('.allow-select'));
+                if (!isEditable) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                }
+            }, { capture: true });
+        });
+    }
 
     // 4. Bloquear Arraste de Imagens e Ativos
     document.addEventListener('dragstart', function (e) {
@@ -147,16 +224,17 @@
         return false;
     }, { capture: true });
 
-    // 5. Detecção Ativa e Limpeza Automática Contínua de DevTools (Otimizada sem causar reflow forçado)
+    // 5. Detecção Ativa e Limpeza Automática Contínua de DevTools (com Lockdown na Torre Master)
     let devToolsOpen = false;
-    const threshold = 160;
+    const threshold = 220;
 
     function monitorDevTools() {
-        // Usa matchMedia e window.visualViewport quando disponível para evitar layout thrashing
-        const widthDiff = window.outerWidth - window.innerWidth > threshold;
-        const heightDiff = window.outerHeight - window.innerHeight > threshold;
+        // Evita falsos positivos em telas muito estreitas/mobile ou zoom < 100%
+        if (!window.outerWidth || !window.innerWidth || window.innerWidth < 360) return;
+        const widthDiff = window.outerWidth - window.innerWidth;
+        const heightDiff = window.outerHeight - window.innerHeight;
 
-        if (widthDiff || heightDiff) {
+        if (widthDiff > threshold || heightDiff > threshold) {
             if (!devToolsOpen) {
                 devToolsOpen = true;
                 try {
@@ -164,6 +242,9 @@
                         window.console.clear();
                     }
                 } catch (_) {}
+                if (IS_MASTER_LOCKDOWN) {
+                    triggerMasterSecurityLockdown('Painel DevTools acoplado detectado');
+                }
             }
         } else {
             devToolsOpen = false;
@@ -171,8 +252,9 @@
     }
 
     window.addEventListener('resize', monitorDevTools, { passive: true });
-    // Executa em idle para não competir com a renderização crítica do mobile
-    if ('requestIdleCallback' in window) {
+    if (IS_MASTER_LOCKDOWN) {
+        setInterval(monitorDevTools, 1200);
+    } else if ('requestIdleCallback' in window) {
         setInterval(function() {
             window.requestIdleCallback(monitorDevTools, { timeout: 1000 });
         }, 3000);
