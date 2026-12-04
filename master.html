@@ -1510,7 +1510,7 @@
                                 <button id="btnLogFilterAll" class="btn-action" style="background: var(--cyan); color: #000; font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 11px;" onclick="filterLogsBySev('ALL')">Todos</button>
                                 <button id="btnLogFilterCrit" class="btn-action" style="background: transparent; color: var(--red); border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px;" onclick="filterLogsBySev('CRITICAL')">🚨 Apenas Erros</button>
                                 <button id="btnLogFilterWarn" class="btn-action" style="background: transparent; color: var(--amber); border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px;" onclick="filterLogsBySev('WARNING')">⚠️ Avisos</button>
-                                <button id="btnLogFilterCaio" class="btn-action" style="background: transparent; color: var(--pink); border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;" onclick="filterLogsBySev('CAIO_FORENSE')">🕵️‍♀️ Rastrear Caio / Forense</button>
+                                <button id="btnLogFilterForense" class="btn-action" style="background: transparent; color: var(--pink); border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;" onclick="filterLogsBySev('AUDITORIA_FORENSE')">🕵️‍♀️ Auditoria Forense</button>
                             </div>
                             <button class="btn-action" onclick="exportLogs()">📥 Exportar JSON</button>
                             <button class="btn-action" style="border-color: rgba(255, 61, 113, 0.4); color: var(--red); font-weight: 700;" onclick="clearLogs()">🗑️ Limpar Erros no Firestore</button>
@@ -2349,7 +2349,7 @@
 
                 // Cruzamento inteligente com base de usuários para identificar o cliente real
                 const clientEmail = (o.clientEmail || '').trim();
-                const isDevOrder = (clientEmail.includes('roberta') || clientEmail.includes('impetus') || clientEmail.includes('caio') || (o.clientName || '').toLowerCase().includes('roberta'));
+                const isDevOrder = (clientEmail.includes('roberta') || clientEmail.includes('impetus') || (o.clientName || '').toLowerCase().includes('roberta'));
                 const clientUid = (o.clientUid || '').trim();
                 const matchedUser = (usersData || []).find(u => 
                     (clientUid && (u.uid === clientUid || u.docId === clientUid)) ||
@@ -3152,11 +3152,10 @@
                 }
 
                 const rawEmail = (l.userEmail || '').trim();
-                const isCaio = rawEmail.toLowerCase().includes('caio');
                 const safeEmailHtml = escapeHtml(rawEmail);
                 const userBadge = (!rawEmail || rawEmail === 'visitante')
                     ? `<span style="background: rgba(0, 229, 255, 0.12); color: var(--cyan); padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">📱 Visitante no App (Sem Login)</span>`
-                    : `<span style="background: ${isCaio ? 'rgba(255, 23, 68, 0.25)' : 'rgba(255, 46, 147, 0.14)'}; color: ${isCaio ? '#FF5252' : 'var(--pink)'}; border: ${isCaio ? '1px solid rgba(255,82,82,0.5)' : 'none'}; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">${isCaio ? '🕵️‍♀️ ' : '👤 '}${safeEmailHtml}</span>`;
+                    : `<span style="background: rgba(255, 46, 147, 0.14); color: var(--pink); padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">👤 ${safeEmailHtml}</span>`;
 
                 const cleanMsg = escapeHtml(String(l.message || '').replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g, '[Foto Base64]'));
                 const cleanDetails = l.details ? escapeHtml(String(l.details).replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g, '[Foto Base64]')) : '';
@@ -3206,11 +3205,11 @@
             const btnAll = document.getElementById('btnLogFilterAll');
             const btnCrit = document.getElementById('btnLogFilterCrit');
             const btnWarn = document.getElementById('btnLogFilterWarn');
-            const btnCaio = document.getElementById('btnLogFilterCaio');
+            const btnForense = document.getElementById('btnLogFilterForense');
             if (btnAll) { btnAll.style.background = sev === 'ALL' ? 'var(--cyan)' : 'transparent'; btnAll.style.color = sev === 'ALL' ? '#000' : 'var(--text-secondary)'; }
             if (btnCrit) { btnCrit.style.background = sev === 'CRITICAL' ? 'var(--red)' : 'transparent'; btnCrit.style.color = sev === 'CRITICAL' ? '#fff' : 'var(--red)'; }
             if (btnWarn) { btnWarn.style.background = sev === 'WARNING' ? 'var(--amber)' : 'transparent'; btnWarn.style.color = sev === 'WARNING' ? '#000' : 'var(--amber)'; }
-            if (btnCaio) { btnCaio.style.background = sev === 'CAIO_FORENSE' ? 'var(--pink)' : 'transparent'; btnCaio.style.color = sev === 'CAIO_FORENSE' ? '#fff' : 'var(--pink)'; }
+            if (btnForense) { btnForense.style.background = sev === 'AUDITORIA_FORENSE' ? 'var(--pink)' : 'transparent'; btnForense.style.color = sev === 'AUDITORIA_FORENSE' ? '#fff' : 'var(--pink)'; }
 
             if (!logsData || logsData.length === 0) return;
             if (sev === 'ALL') {
@@ -3227,16 +3226,13 @@
                 const filtered = logsData.filter(l => (l.severity || '').toUpperCase() === 'WARNING');
                 renderLogs(filtered);
                 showToast(`Filtrados: ${filtered.length} avisos.`);
-            } else if (sev === 'CAIO_FORENSE') {
+            } else if (sev === 'AUDITORIA_FORENSE') {
                 const filtered = logsData.filter(l => {
-                    const em = (l.userEmail || '').toLowerCase();
                     const cat = (l.category || '').toUpperCase();
-                    const msg = (l.message || '').toLowerCase();
-                    const det = (l.details || '').toLowerCase();
-                    return em.includes('caio') || cat === 'AUDITORIA_FORENSE' || msg.includes('caio') || det.includes('caio');
+                    return cat === 'AUDITORIA_FORENSE' || cat === 'STRIPE_WEBHOOK_ESCROW' || cat === 'PAYMENT_CHECKOUT';
                 });
                 renderLogs(filtered);
-                showToast(`🕵️‍♀️ Auditoria Forense / Caio: ${filtered.length} registros encontrados.`);
+                showToast(`🕵️‍♀️ Auditoria Forense: ${filtered.length} registros encontrados.`);
             }
             const termEl = document.getElementById('logTerminal');
             if (termEl) {

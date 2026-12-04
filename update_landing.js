@@ -603,5 +603,5 @@ const htmlContent = `<!DOCTYPE html>
 </html>
 `;
 
-fs.writeFileSync('C:\\Caio\\maonaroda-landing\\index.html', htmlContent, 'utf8');
+fs.writeFileSync('C:\\app_mao_na_roda\\maonaroda-landing\\index.html', htmlContent, 'utf8');
 console.log('Landing page HTML successfully updated!');
