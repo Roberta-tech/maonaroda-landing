@@ -2568,10 +2568,16 @@
         async function confirmarPixItau(docId) {
             const order = (ordersData || []).find(o => o.docId === docId || o.id === docId) || {};
             const valorCompra = parseFloat(order.amount || 0);
+            const baseVal = valorCompra > 0 ? (valorCompra / 1.10) : 0;
+            const liquidoPrestador = baseVal * 0.90;
+            const taxaImpetus = valorCompra - liquidoPrestador;
+            const txidRef = (order.id || docId || '').replace(/[^0-9A-Za-z]/g, '');
+            const clienteInfo = order.clientName || order.clientEmail || 'Cliente';
+            const prestadorInfo = order.professionalName || 'Aberto para categoria';
             const isProOrder = (order.category && order.category.includes('PRO')) || order.paymentMethod === 'pix_pro_mensal_itau';
             const msg = isProOrder
-                ? `Confirmar recebimento do PIX de R$ ${valorCompra.toFixed(2).replace('.', ',')} na conta Itaú e ativar o Plano Mão na Roda PRO por 30 dias?`
-                : `Confirmar recebimento do PIX de R$ ${valorCompra.toFixed(2).replace('.', ',')} na conta Itaú da Startup Impetus?\n\nIsso colocará o valor em Custódia e liberará o chamado para o prestador atender.`;
+                ? `Confirmar recebimento do PIX de R$ ${valorCompra.toFixed(2).replace('.', ',')} na conta Itaú?\n\n• Identificador (TXID): ${txidRef}\n• Quem pagou: ${clienteInfo}\n• Destino: 100% Receita Impetus (Plano PRO 30 dias)`
+                : `Confirmar recebimento do PIX na conta Itaú da Startup Impetus?\n\n• Identificador no Extrato (TXID): ${txidRef}\n• Quem pagou (Cliente): ${clienteInfo}\n• Valor recebido no Itaú: R$ ${valorCompra.toFixed(2).replace('.', ',')}\n• Para quem vai (Prestador): ${prestadorInfo} (${order.category || ''})\n• Líquido a repassar ao prestador: R$ ${liquidoPrestador.toFixed(2).replace('.', ',')}\n• Retenção Impetus (20%): R$ ${taxaImpetus.toFixed(2).replace('.', ',')}\n\nIsso colocará o valor em Custódia e liberará o chamado imediatamente.`;
             if (!confirm(msg)) return;
             try {
                 await ensureMasterAuth();
