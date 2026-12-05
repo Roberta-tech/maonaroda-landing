@@ -3953,68 +3953,70 @@
             }
         }
 
-        // Tabela Oficial Completa de Preços de Referência (60 Categorias) - Padrão Mão na Roda
+        // Versão oficial do schema da Tabela de Preços (v92)
+        const OFFICIAL_PRICING_SCHEMA_VERSION = 92;
+
+        // Tabela Oficial Completa de Preços de Referência (v92) - Padrão Mão na Roda
         const DEFAULT_PRICING_TABLE = [
-            { id: "programador", categoria: "Programador", modalidade: "Hora de consultoria e Projeto", preco: "150,00 (hora de consultoria) | 300,00 (projeto / diária)", observacao: "Atendimento de TI, código e suporte técnico." },
-            { id: "eletricista", categoria: "Eletricista (Reparos e fiação)", modalidade: "Visita, Meia diária (4h), Diária (8h)", preco: "60,00 (visita) | 150,00 (meia) | 350,00 (diária)", observacao: "Pode variar pelo tamanho da residência." },
-            { id: "diarista", categoria: "Diarista (Faxineira)", modalidade: "Meia diária (4h) ou Diária (8h)", preco: "150,00 (meia) | 300,00 (diária)", observacao: "A visita costuma ser abatida se o cliente fechar o serviço." },
-            { id: "encanador", categoria: "Encanador (Vazamentos e hidráulica)", modalidade: "Visita, Meia diária (4h), Diária (8h)", preco: "80,00 (visita) | 150,00 (meia) | 350,00 (diária)", observacao: "Mesmo modelo do eletricista." },
-            { id: "pedreiro", categoria: "Pedreiro (Pequenas obras e reformas)", modalidade: "Meia Diária (4h), Diária (8h)", preco: "150,00 (meia) | 300,00 (diária)", observacao: "Se for pequenos reparos rápidos, cobra-se diária combinada." },
-            { id: "pintor", categoria: "Pintor (Paredes, portões e texturas)", modalidade: "Meia Diária (4h), Diária (8h)", preco: "150,00 (meia) | 200,00 (diária)", observacao: "Variação pela metragem e se tem ajudante." },
-            { id: "marido_aluguel", categoria: "Marido de Aluguel (Varal, cortinas, suportes)", modalidade: "Visita, Serviço pontual", preco: "60,00 (visita) | 120,00 (a hora)", observacao: "Ideal para furar parede, trocar chuveiro, pendurar TV." },
-            { id: "montador_moveis", categoria: "Montador de Móveis (Novos ou mudanças)", modalidade: "Pequeno, Médio, Grande", preco: "100,00 (P) | 200,00 (M) | 300,00 (G)", observacao: "Móveis de alta complexidade a combinar." },
-            { id: "ar_condicionado", categoria: "Técnico de Ar-Condicionado (Limpeza e instalação)", modalidade: "Limpeza e Instalação", preco: "150,00 (Limpeza) | 500,00 (Instalação)", observacao: "Gás e suporte incluídos conforme modelo." },
-            { id: "vidraceiro", categoria: "Vidraceiro (Troca de vidros e box)", modalidade: "Visita, Troca de vidro simples", preco: "60,00 (visita) | 150,00 (troca vidro simples)", observacao: "Vidro temperado orçado à parte." },
-            { id: "serralheiro", categoria: "Serralheiro (Reparos em portões e grades)", modalidade: "Ponto de Solda e Reparo local", preco: "150,00 (Ponto de Solda) | 250,00 (reparo)", observacao: "Material de solda próprio." },
-            { id: "desentupidor", categoria: "Desentupidor (Emergências em pias e ralos)", modalidade: "Serviço padrão (pia/ralo)", preco: "150,00 a 300,00 mão de obra", observacao: "Equipamento rotativo ou químico." },
-            { id: "redes_seguranca", categoria: "Instalador de redes de segurança", modalidade: "Por metro quadrado", preco: "50,00 a 80,00 por m²", observacao: "Redes certificadas com garantia." },
-            { id: "chaveiro", categoria: "Chaveiro", modalidade: "Abertura residencial e comercial", preco: "120,00 mão de obra", observacao: "Atendimento emergencial 24h." },
-            { id: "passadeira", categoria: "Passadeira (Serviço por hora ou cesto)", modalidade: "Por cesto ou Diária", preco: "70,00 (cesto pequeno) | 200,00 (diária)", observacao: "Ferro e tábua próprios ou do cliente." },
-            { id: "jardineiro", categoria: "Jardineiro (Poda de grama e manutenção)", modalidade: "Diária", preco: "180,00 (Diária 4h) | 360,00 (Diária 8h)", observacao: "Roçadeira e ferramentas inclusas." },
-            { id: "limpador_piscina", categoria: "Limpador de Piscina (Tratamento químico)", modalidade: "Visita, Limpeza", preco: "60,00 (visita) | 120,00 (limpeza)", observacao: "Produtos químicos do proprietário." },
-            { id: "dedetizador", categoria: "Dedetizador (Controle de pragas)", modalidade: "Residência Padrão", preco: "300,00 (aplicação)", observacao: "Certificado de garantia de 6 meses." },
-            { id: "limpador_estofados", categoria: "Limpador de Estofados (Lavagem a seco)", modalidade: "Sofá 2 e 3 lugares", preco: "180,00 (2 lugares) | 280,00 (3 lugares)", observacao: "Higienização profunda anti-ácaros." },
-            { id: "baba", categoria: "Babá", modalidade: "Por hora ou Diária 8h", preco: "30,00 (por hora) | 200,00 (diária)", observacao: "Profissionais com referências checadas." },
-            { id: "personal_organizer", categoria: "Personal Organizer", modalidade: "Diária da organização", preco: "300,00 (diária)", observacao: "Organização de closets, armários e cozinhas." },
-            { id: "cuidador_idosos", categoria: "Cuidador de Idosos", modalidade: "Plantão 12h", preco: "200,00 (plantão)", observacao: "Acompanhamento diário humanizado." },
+            { id: "programador", categoria: "Programador", modalidade: "Hora de consultoria e Projeto", preco: "15,00 (hora de consultoria) | 300,00 (projeto / diária)", observacao: "Valor promocional de teste mantido em R$ 15,00." },
+            { id: "eletricista", categoria: "Eletricista (Reparos e fiação)", modalidade: "Visita técnica até 1h, Meia (4h), Diária (8h)", preco: "60,00 (visita técnica até 1h) | 150,00 (meia diária 4h) | 350,00 (diária 8h)", observacao: "Pode variar pelo tamanho da residência." },
+            { id: "diarista", categoria: "Diarista (Faxineira)", modalidade: "Meia diária (4h) ou Diária (8h)", preco: "150,00 (meia diária 4h) | 300,00 (diária 8h)", observacao: "Faxina residencial ou comercial." },
+            { id: "encanador", categoria: "Encanador (Vazamentos e hidráulica)", modalidade: "Visita técnica até 1h, Meia (4h), Diária (8h)", preco: "80,00 (visita técnica até 1h) | 150,00 (meia diária 4h) | 350,00 (diária 8h)", observacao: "Vazamentos e reparos hidráulicos." },
+            { id: "pedreiro", categoria: "Pedreiro (Pequenas obras e reformas)", modalidade: "Meia Diária (4h), Diária (8h)", preco: "150,00 (meia diária 4h) | 300,00 (diária 8h)", observacao: "Pequenas obras e reformas." },
+            { id: "pintor", categoria: "Pintor (Paredes, portões e texturas)", modalidade: "Reparo até 1h, Meia (4h), Diária (8h)", preco: "100,00 (reparo simples até 1h) | 180,00 (meia diária 4h) | 360,00 (diária 8h)", observacao: "Paredes, portões e texturas." },
+            { id: "marido_aluguel", categoria: "Marido de Aluguel (Instalação e reparos)", modalidade: "Reparo até 1h, Meia (4h), Diária (8h)", preco: "60,00 (reparo simples até 1h) | 200,00 (meia diária 4h) | 360,00 (diária 8h)", observacao: "Ideal para furar parede, trocar chuveiro, varal e suportes." },
+            { id: "servicos_gerais", categoria: "Serviços Gerais (Manutenção & Apoio)", modalidade: "Serviço até 1h, Meia (4h), Diária (8h)", preco: "60,00 (serviço simples até 1h) | 200,00 (meia diária 4h) | 360,00 (diária 8h)", observacao: "Profissional polivalente (homens e mulheres) para múltiplas funções." },
+            { id: "montador_moveis", categoria: "Montador de Móveis (Novos ou mudanças)", modalidade: "Pequeno (1h), Médio (2h), Grande (4h)", preco: "100,00 (Pequeno • 1h) | 250,00 (Médio • 2h) | 350,00 (Grande • 4h)", observacao: "Móveis novos ou mudanças." },
+            { id: "ar_condicionado", categoria: "Técnico de Ar-Condicionado (Limpeza e instalação)", modalidade: "Limpeza e Instalação", preco: "150,00 (limpeza) | 500,00 (instalação)", observacao: "Gás e suporte conforme modelo." },
+            { id: "vidraceiro", categoria: "Vidraceiro (Troca de vidros e box)", modalidade: "Visita 1h, Troca simples", preco: "60,00 (visita) | 150,00 (troca de vidro simples)", observacao: "Vidro temperado orçado à parte." },
+            { id: "serralheiro", categoria: "Serralheiro (Reparos em portões e grades)", modalidade: "Serviço até 1h, Meia (4h), Diária (8h)", preco: "150,00 (serviço de serralheria até 1h) | 300,00 (meia diária 4h) | 500,00 (diária 8h)", observacao: "Material de solda próprio." },
+            { id: "desentupidor", categoria: "Desentupidor (Emergências em pias e ralos)", modalidade: "Padrão e Complexo", preco: "150,00 (serviço padrão pia/ralo) | 300,00 (desentupimento complexo)", observacao: "Equipamento rotativo ou químico." },
+            { id: "redes_seguranca", categoria: "Instalador de redes de segurança", modalidade: "Por metro quadrado", preco: "50,00 (por metro quadrado) | 80,00 (reforçada por metro quadrado)", observacao: "Redes certificadas com garantia." },
+            { id: "chaveiro", categoria: "Chaveiro", modalidade: "Abertura residencial/comercial", preco: "120,00 (abertura residencial/comercial)", observacao: "Atendimento emergencial 24h." },
+            { id: "passadeira", categoria: "Passadeira (Serviço por hora ou cesto)", modalidade: "Até 1h, Meia (4h), Diária (8h)", preco: "60,00 (até 1h) | 150,00 (meia diária 4h) | 240,00 (diária 8h)", observacao: "Ferro e tábua próprios ou do cliente." },
+            { id: "jardineiro", categoria: "Jardineiro (Poda de grama e manutenção)", modalidade: "Meia (4h) e Diária (8h)", preco: "180,00 (diária 4h) | 360,00 (diária 8h)", observacao: "Roçadeira e ferramentas inclusas." },
+            { id: "limpador_piscina", categoria: "Limpador de Piscina (Tratamento químico e limpeza)", modalidade: "Limpeza e tratamento (2h)", preco: "120,00 (limpeza e tratamento • 2h)", observacao: "Produtos químicos do proprietário." },
+            { id: "dedetizador", categoria: "Dedetizador (Controle de pragas)", modalidade: "Residência Padrão (2h)", preco: "180,00 (residência padrão • 2h)", observacao: "Certificado de garantia de 6 meses." },
+            { id: "limpador_estofados", categoria: "Limpador de Estofados (Lavagem a seco)", modalidade: "Sofá padrão (2h) e grande (4h)", preco: "150,00 (sofá padrão • 2h) | 250,00 (sofá grande / conjunto • 4h)", observacao: "Higienização profunda anti-ácaros." },
+            { id: "baba", categoria: "Babá", modalidade: "Meia (4h), Vale Night (6h), Diária (8h)", preco: "120,00 (meia diária 4h) | 180,00 (vale night noturna 6h) | 220,00 (diária 8h)", observacao: "Profissionais com referências checadas." },
+            { id: "personal_organizer", categoria: "Personal Organizer", modalidade: "Diária de organização (8h)", preco: "300,00 (diária de organização)", observacao: "Organização de closets, armários e cozinhas." },
+            { id: "cuidador_idosos", categoria: "Cuidador de Idosos", modalidade: "Plantão 12h", preco: "200,00 (plantão 12h)", observacao: "Acompanhamento diário humanizado." },
             { id: "fretes_mudancas", categoria: "Fretes e Mudanças (Transporte)", modalidade: "Frete local", preco: "150,00 (frete local)", observacao: "Veículo e amarras de proteção." },
-            { id: "motoboy", categoria: "Motoboy / Entregas Rápidas", modalidade: "Corrida padrão", preco: "20,00 (a corrida)", observacao: "Documentos e encomendas expressas." },
-            { id: "ajudante_carga", categoria: "Ajudante de Carga (Braço forte)", modalidade: "Diária", preco: "150,00 (diária)", observacao: "Carga e descarga de caminhões." },
-            { id: "manicure_pedicure", categoria: "Manicure e Pedicure", modalidade: "Pé e Mão", preco: "40,00 (cada) | 80,00 (os dois)", observacao: "Materiais descartáveis e esterilizados." },
-            { id: "cabeleireiro", categoria: "Cabeleireiro(a) (Corte e química)", modalidade: "Corte, escova, química", preco: "80,00 (escova) | 100,00 (corte) | 180,00 (química)", observacao: "Atendimento a domicílio." },
-            { id: "maquiadora", categoria: "Maquiadora (Eventos e festas)", modalidade: "Maquiagem completa", preco: "200,00 (maquiagem)", observacao: "Linhas profissionais com fixador." },
-            { id: "massoterapeuta", categoria: "Massoterapeuta (Relaxante ou drenagem)", modalidade: "A sessão", preco: "150,00 (sessão)", observacao: "Maca própria e óleos essenciais." },
-            { id: "depiladora", categoria: "Depiladora", modalidade: "Combo axila, virilha e perna", preco: "140,00 (combo)", observacao: "Cera hipoalergênica descartável." },
-            { id: "acupunturista", categoria: "Acupunturista", modalidade: "Sessão", preco: "100,00 (sessão)", observacao: "Agulhas estéreis descartáveis." },
-            { id: "psicologo", categoria: "Psicólogo(a)", modalidade: "Sessão", preco: "120,00 (sessão)", observacao: "Atendimento clínico presencial ou online." },
-            { id: "nutricionista", categoria: "Nutricionista", modalidade: "Consulta + 1 retorno", preco: "150,00 (combo)", observacao: "Plano alimentar individualizado." },
-            { id: "fisioterapeuta", categoria: "Fisioterapeuta", modalidade: "Sessão", preco: "60,00 (sessão)", observacao: "Reabilitação e alívio de dor." },
-            { id: "personal_trainer", categoria: "Personal Trainer", modalidade: "A aula", preco: "40,00 (a aula)", observacao: "Treinamento funcional e musculação." },
-            { id: "dog_walker", categoria: "Dog Walker (Passeador de cães)", modalidade: "Por hora", preco: "30,00 (hora)", observacao: "Passeio monitorado com hidratação." },
-            { id: "pet_sitter", categoria: "Pet Sitter (Cuidador em casa)", modalidade: "Visita por 1 hora", preco: "60,00 (visita 1h)", observacao: "Alimentação, carinho e higienização." },
-            { id: "banho_tosa", categoria: "Banho e Tosa em Domicílio", modalidade: "Pequeno, Médio, Grande", preco: "80,00 (P) | 100,00 (M) | 120,00 (G)", observacao: "Produtos veterinários certificados." },
-            { id: "adestrador", categoria: "Adestrador", modalidade: "Aula de 1 hora", preco: "60,00 (hora)", observacao: "Comportamento e comandos básicos." },
-            { id: "aulas_particulares", categoria: "Aulas Particulares (Reforço / idiomas)", modalidade: "Aula de 1 hora", preco: "50,00 (hora)", observacao: "Matemática, português, inglês e reforço." },
-            { id: "tecnico_informatica", categoria: "Técnico de Informática (Formatação e redes)", modalidade: "Visita, Formatação", preco: "60,00 (visita) | 100,00 (formatação)", observacao: "Instalação de Windows, SSD e Wi-Fi." },
-            { id: "desenvolvimento_web", categoria: "Desenvolvimento web e aplicativos", modalidade: "Consultoria e Desenvolvimento", preco: "150,00 (hora de consultoria) | 300,00 (projeto / diária)", observacao: "Startup Impetus Tecnologia / Roberta." },
-            { id: "especialista_ia", categoria: "Especialista em IA e Machine Learning", modalidade: "Hora de consultoria", preco: "150,00 (hora de consultoria)", observacao: "Modelos, automações e prompts." },
-            { id: "instalador_cameras", categoria: "Instalador de Câmeras/CFTV e cercas", modalidade: "Mão de obra por câmera", preco: "80,00 (por câmera)", observacao: "Configuração de app no smartphone." },
-            { id: "digital_influencer", categoria: "Digital Influencer (Redes sociais)", modalidade: "Por publicação", preco: "300,00 (por publi)", observacao: "Stories e feed para negócios locais." },
-            { id: "guincho", categoria: "Guincho", modalidade: "Remoção urbana", preco: "200,00 (por remoção)", observacao: "Reboque de veículos na cidade." },
-            { id: "borracheiro", categoria: "Borracheiro", modalidade: "Reparos / 1 hora", preco: "60,00 (hora)", observacao: "Socorro para pneu furado em domicílio." },
-            { id: "mecanico", categoria: "Mecânico Automotivo", modalidade: "Visita / Reparos por hora", preco: "60,00 (visita) | 120,00 (hora)", observacao: "Diagnóstico e pequenos reparos." },
-            { id: "auto_eletrica", categoria: "Auto Elétrica", modalidade: "Visita / Reparos por hora", preco: "60,00 (visita) | 120,00 (hora)", observacao: "Bateria, alternador e motor de arranque." },
-            { id: "estetica_automotiva", categoria: "Estética Automotiva", modalidade: "Lavagem, polimento, higienização", preco: "100,00 (lavagem) | 200,00 (higienização) | 300,00 (polimento)", observacao: "Produtos de alta proteção e brilho." },
-            { id: "martelinho_ouro", categoria: "Martelinho de Ouro", modalidade: "Pequeno, Médio, Grande", preco: "100,00 (P) | 200,00 (M) | 300,00 (G)", observacao: "Desamassamento sem danificar a pintura." },
-            { id: "consultoria", categoria: "Consultoria Empresarial", modalidade: "Consulta inicial", preco: "250,00 (consulta)", observacao: "Diagnóstico estratégico e financeiro." },
-            { id: "advogado", categoria: "Advogado", modalidade: "Consulta inicial", preco: "250,00 (consulta)", observacao: "Consultoria jurídica preventiva." },
-            { id: "contador", categoria: "Contador", modalidade: "Abertura e mensalidade", preco: "200,00 (abertura) | 500,00 (mensalidade)", observacao: "MEI, ME e regularização fiscal." },
+            { id: "motoboy", categoria: "Motoboy / Entregas Rápidas", modalidade: "Até 5 km (30 min) e 5 a 15 km (1h)", preco: "25,00 (entrega até 5 km • 30 min) | 50,00 (entrega 5 a 15 km • 1h)", observacao: "Documentos e encomendas expressas." },
+            { id: "ajudante_carga", categoria: "Ajudante de Carga (Braço forte)", modalidade: "Diária (8h)", preco: "150,00 (diária)", observacao: "Carga e descarga de caminhões." },
+            { id: "manicure_pedicure", categoria: "Manicure e Pedicure", modalidade: "Pé ou Mão / Completo", preco: "40,00 (apenas pé ou mão) | 80,00 (pé e mão completo)", observacao: "Materiais descartáveis e esterilizados." },
+            { id: "cabeleireiro", categoria: "Cabeleireiro(a) (Corte e química)", modalidade: "Escova, corte, química", preco: "80,00 (escova) | 100,00 (corte) | 180,00 (química)", observacao: "Atendimento a domicílio." },
+            { id: "maquiadora", categoria: "Maquiadora (Eventos e festas)", modalidade: "Maquiagem completa", preco: "200,00 (maquiagem completa)", observacao: "Linhas profissionais com fixador." },
+            { id: "massoterapeuta", categoria: "Massoterapeuta (Relaxante ou drenagem)", modalidade: "Sessão 1h", preco: "150,00 (sessão 1h)", observacao: "Maca própria e óleos essenciais." },
+            { id: "depiladora", categoria: "Depiladora", modalidade: "Combo axila, virilha e perna", preco: "140,00 (combo axila, virilha e perna)", observacao: "Cera hipoalergênica descartável." },
+            { id: "acupunturista", categoria: "Acupunturista", modalidade: "Sessão 1h", preco: "100,00 (a sessão)", observacao: "Agulhas estéreis descartáveis." },
+            { id: "psicologo", categoria: "Psicólogo(a)", modalidade: "Sessão 1h", preco: "120,00 (a sessão)", observacao: "Atendimento clínico presencial ou online." },
+            { id: "nutricionista", categoria: "Nutricionista", modalidade: "Consulta + 1 retorno", preco: "150,00 (consulta + 01 retorno)", observacao: "Plano alimentar individualizado." },
+            { id: "fisioterapeuta", categoria: "Fisioterapeuta", modalidade: "Sessão 1h", preco: "60,00 (a sessão)", observacao: "Reabilitação e alívio de dor." },
+            { id: "personal_trainer", categoria: "Personal Trainer", modalidade: "Aula / sessão 1h", preco: "40,00 (aula / sessão 1h)", observacao: "Treinamento funcional e musculação." },
+            { id: "cuidador_passeador_pet", categoria: "Cuidador & Passeador Pet", modalidade: "Passeio 1h, Cuidador 4h, Diária 8h", preco: "40,00 (passeio 1h) | 120,00 (cuidador pet 4h) | 200,00 (diária pet 8h)", observacao: "Unifica Dog Walker e Pet Sitter." },
+            { id: "banho_tosa", categoria: "Banho e Tosa em Domicílio", modalidade: "Pequeno, Médio, Grande", preco: "80,00 (Pequeno) | 100,00 (Médio) | 120,00 (Grande)", observacao: "Produtos veterinários certificados." },
+            { id: "adestrador", categoria: "Adestrador", modalidade: "Aula de 1 hora", preco: "60,00 (aula 1 hora)", observacao: "Comportamento e comandos básicos." },
+            { id: "aulas_particulares", categoria: "Aulas Particulares (Reforço / idiomas)", modalidade: "Aula de 1 hora", preco: "50,00 (aula 1 hora)", observacao: "Matemática, português, inglês e reforço." },
+            { id: "tecnico_informatica", categoria: "Técnico de Informática (Formatação e redes)", modalidade: "Visita 1h, Formatação", preco: "60,00 (visita) | 100,00 (formatação)", observacao: "Instalação de Windows, SSD e Wi-Fi." },
+            { id: "desenvolvimento_web", categoria: "Desenvolvimento web e aplicativos", modalidade: "Consultoria 1h e Projeto/Diária", preco: "150,00 (hora de consultoria) | 300,00 (projeto / diária)", observacao: "Desenvolvimento de sites, sistemas e apps." },
+            { id: "instalador_cameras", categoria: "Instalador de Câmeras/CFTV e cercas", modalidade: "Mão de obra por câmera", preco: "80,00 (mão de obra por câmera)", observacao: "Configuração de app no smartphone." },
+            { id: "digital_influencer", categoria: "Digital Influencer (Redes sociais)", modalidade: "Por publicação", preco: "300,00 (por publicação)", observacao: "Stories e feed para negócios locais." },
+            { id: "guincho", categoria: "Guincho", modalidade: "Remoção urbana", preco: "200,00 (por remoção urbana)", observacao: "Reboque de veículos na cidade." },
+            { id: "borracheiro", categoria: "Borracheiro", modalidade: "Reparos / 1 hora", preco: "60,00 (reparos / 1 hora)", observacao: "Socorro para pneu furado em domicílio." },
+            { id: "mecanico", categoria: "Mecânico Automotivo", modalidade: "Visita 1h / Reparos por hora", preco: "60,00 (visita) | 120,00 (reparos por hora)", observacao: "Diagnóstico e pequenos reparos." },
+            { id: "auto_eletrica", categoria: "Auto Elétrica", modalidade: "Visita 1h / Reparos por hora", preco: "60,00 (visita) | 120,00 (reparos por hora)", observacao: "Bateria, alternador e motor de arranque." },
+            { id: "estetica_automotiva", categoria: "Estética Automotiva", modalidade: "Lavagem, higienização, polimento", preco: "100,00 (lavagem) | 200,00 (higienização) | 300,00 (polimento simples)", observacao: "Produtos de alta proteção e brilho." },
+            { id: "martelinho_ouro", categoria: "Martelinho de Ouro", modalidade: "Pequeno, Médio, Grande", preco: "100,00 (Pequeno) | 200,00 (Médio) | 300,00 (Grande)", observacao: "Desamassamento sem danificar a pintura." },
+            { id: "consultoria_financeira", categoria: "Consultoria Financeira", modalidade: "Consultoria 1h", preco: "250,00 (consultoria 1h)", observacao: "Planejamento financeiro pessoal e empresarial." },
+            { id: "consultoria", categoria: "Consultoria", modalidade: "Consultoria 1h", preco: "250,00 (consultoria 1h)", observacao: "Diagnóstico estratégico e de gestão." },
+            { id: "advogado", categoria: "Advogado", modalidade: "Consulta inicial (1h)", preco: "250,00 (consulta inicial)", observacao: "Consultoria jurídica preventiva." },
+            { id: "contador", categoria: "Contador", modalidade: "Consultoria 1h e Abertura/Regularização", preco: "200,00 (consultoria contábil 1h) | 350,00 (abertura / regularização)", observacao: "MEI, ME e regularização fiscal." },
             { id: "assessor_investimentos", categoria: "Assessor de Investimentos", modalidade: "Consultoria por hora", preco: "200,00 (hora)", observacao: "Planejamento financeiro patrimonial." },
-            { id: "diversos", categoria: "Diversos / Outros Serviços", modalidade: "Consulta / hora", preco: "200,00 (hora)", observacao: "Serviços especializados sob demanda." },
-            { id: "seguranca", categoria: "Segurança (Bares, festas e eventos)", modalidade: "Diária / Hora", preco: "40,00 (hora) | 250,00 (diária 8h)", observacao: "Controle de portaria e apoio a eventos." },
-            { id: "garcom", categoria: "Garçom (Eventos e restaurantes)", modalidade: "Diária / Hora", preco: "30,00 (hora) | 180,00 (diária 8h)", observacao: "Uniformizado com atendimento cortês." },
-            { id: "auxiliar_cozinha", categoria: "Auxiliar de Cozinha (Manipulação de alimentos)", modalidade: "Diária / Hora", preco: "30,00 (hora) | 180,00 (diária 8h)", observacao: "Preparo prévio, higienização e suporte." },
-            { id: "fotografo", categoria: "Fotógrafo", modalidade: "Ensaio e cobertura de evento (4h)", preco: "200,00 (hora) | 400,00 (ensaio 4h)", observacao: "Fotos tratadas em alta resolução." }
+            { id: "seguranca", categoria: "Segurança (Bares, festas e eventos)", modalidade: "Por hora / Diária 8h", preco: "50,00 (por hora) | 280,00 (diária 08h)", observacao: "Controle de portaria e apoio a eventos." },
+            { id: "garcom", categoria: "Garçom (Eventos e restaurantes)", modalidade: "Por hora / Diária 8h", preco: "45,00 (por hora) | 200,00 (diária 08h)", observacao: "Uniformizado com atendimento cortês." },
+            { id: "auxiliar_cozinha", categoria: "Auxiliar de Cozinha (Manipulação de alimentos)", modalidade: "Por hora / Diária 8h", preco: "45,00 (por hora) | 200,00 (diária 08h)", observacao: "Preparo prévio, higienização e suporte." },
+            { id: "fotografo", categoria: "Fotógrafo", modalidade: "Por hora / Cobertura 4h", preco: "200,00 (por hora) | 400,00 (ensaio e cobertura 4h)", observacao: "Fotos tratadas em alta resolução." }
         ];
 
         let activePricing = JSON.parse(JSON.stringify(DEFAULT_PRICING_TABLE));
@@ -4029,10 +4031,15 @@
                 db.collection('configuracoes_sistema').doc('tabela_precos').onSnapshot(doc => {
                     if (doc.exists) {
                         const data = doc.data();
-                        if (data && data.categorias && Array.isArray(data.categorias)) {
+                        if (data && data.categorias && Array.isArray(data.categorias) && (data.schemaVersion || 0) >= OFFICIAL_PRICING_SCHEMA_VERSION) {
                             activePricing = data.categorias;
                             renderPricing(activePricing);
-                            document.getElementById('pricingSyncBadge').textContent = '🟢 Nuvem Sincronizada';
+                            document.getElementById('pricingSyncBadge').textContent = '🟢 Nuvem Sincronizada (v92)';
+                        } else {
+                            // Migra automaticamente o documento antigo (< v92) para a tabela oficial v92
+                            activePricing = JSON.parse(JSON.stringify(DEFAULT_PRICING_TABLE));
+                            renderPricing(activePricing);
+                            saveAllPricingToFirestore(true);
                         }
                     } else {
                         // Se o documento ainda não existir na nuvem, salva o padrão inicial
@@ -4118,6 +4125,7 @@
             try {
                 if (db) {
                     await db.collection('configuracoes_sistema').doc('tabela_precos').set({
+                        schemaVersion: OFFICIAL_PRICING_SCHEMA_VERSION,
                         categorias: activePricing,
                         ultimaAtualizacao: firebase.firestore.FieldValue.serverTimestamp(),
                         autor: 'Roberta Ferreira (Master)'
@@ -4151,6 +4159,7 @@
             try {
                 if (db) {
                     await db.collection('configuracoes_sistema').doc('tabela_precos').set({
+                        schemaVersion: OFFICIAL_PRICING_SCHEMA_VERSION,
                         categorias: activePricing,
                         ultimaAtualizacao: firebase.firestore.FieldValue.serverTimestamp(),
                         autor: 'Roberta Ferreira (Master)'
