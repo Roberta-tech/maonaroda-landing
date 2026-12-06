@@ -342,6 +342,9 @@
         .main-wrapper {
             margin-left: 280px;
             flex: 1;
+            min-width: 0;
+            width: calc(100% - 280px);
+            max-width: calc(100% - 280px);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
@@ -587,32 +590,36 @@
         /* Table Styling */
         .table-responsive {
             width: 100%;
+            max-width: 100%;
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
             text-align: left;
-            font-size: 13px;
+            font-size: 12.5px;
         }
 
         th {
             background: var(--bg-surface);
-            padding: 14px 20px;
+            padding: 12px 12px;
             font-weight: 700;
             color: var(--text-secondary);
             text-transform: uppercase;
-            font-size: 11px;
-            letter-spacing: 0.5px;
+            font-size: 10.5px;
+            letter-spacing: 0.4px;
             border-bottom: 1px solid var(--border);
+            white-space: nowrap;
         }
 
         td {
-            padding: 16px 20px;
+            padding: 12px 12px;
             border-bottom: 1px solid var(--border);
             color: var(--text-primary);
             vertical-align: middle;
+            word-break: break-word;
         }
 
         tr:last-child td {
@@ -1873,6 +1880,8 @@
         let logsData = [];
         let providersData = [];
         let pricingData = [];
+        let providerBankMap = {};
+        let _unsubBankAccounts = null;
 
         // Segurança Master: Autenticação Firebase obrigatória com e-mail verificado
         // Lista de administradores protegida por hash SHA-256 (zero e-mails em texto puro no código-fonte)
@@ -2307,6 +2316,7 @@
                 
                 // Conectar Listeners em Tempo Real (reiniciando conexões anteriores com segurança)
                 initLiveOpsMap();
+                listenDadosBancarios();
                 listenOrders();
                 listenUsers();
                 listenLogs();
@@ -2364,6 +2374,69 @@
             }
         }
 
+        function isProSubscriptionOrder(o) {
+            const idUp = String(o.id || o.docId || '').trim().toUpperCase();
+            const pm = String(o.paymentMethod || '').trim().toLowerCase();
+            const cat = String(o.category || '').trim().toLowerCase();
+            return idUp.startsWith('PRO') ||
+                pm === 'pix_pro_mensal_itau' ||
+                cat.includes('assinatura') ||
+                cat.includes('mão na roda pro') ||
+                cat.includes('mao na roda pro');
+        }
+
+        function isCardPaymentOrder(o) {
+            const pm = String(o.paymentMethod || '').trim().toLowerCase();
+            const ps = String(o.paymentStatus || '').trim().toLowerCase();
+            return pm.includes('card') ||
+                pm.includes('cartao') ||
+                pm.includes('cartão') ||
+                pm.includes('stripe') ||
+                pm.includes('credit') ||
+                pm.includes('credito') ||
+                pm.includes('crédito') ||
+                pm.includes('apple_pay') ||
+                pm.includes('google_pay') ||
+                ps.includes('stripe') ||
+                ps.includes('card') ||
+                ps.includes('cartao') ||
+                Boolean((o.stripeSessionId || '').trim()) ||
+                Boolean((o.stripePaymentIntentId || '').trim());
+        }
+
+        function getCardD30Date(o) {
+            let baseDate = new Date();
+            if (o.createdAt) {
+                try {
+                    baseDate = o.createdAt.toDate ? o.createdAt.toDate() : new Date(o.createdAt);
+                } catch (_) {}
+            }
+            return new Date(baseDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+        }
+
+        function isCardAwaitingD30(o) {
+            if (!isCardPaymentOrder(o)) return false;
+            return new Date() < getCardD30Date(o);
+        }
+
+        function listenDadosBancarios() {
+            if (_unsubBankAccounts) {
+                try { _unsubBankAccounts(); } catch (_) {}
+            }
+            _unsubBankAccounts = db.collection('dados_bancarios_prestadores').onSnapshot(snapshot => {
+                const map = {};
+                snapshot.forEach(doc => {
+                    map[doc.id] = doc.data() || {};
+                });
+                providerBankMap = map;
+                if (ordersData && ordersData.length > 0) {
+                    renderCustodia(ordersData);
+                }
+            }, err => {
+                console.warn('Aviso ao escutar dados_bancarios_prestadores:', err);
+            });
+        }
+
         function listenOrders() {
             if (_unsubOrders) {
                 try { _unsubOrders(); } catch (_) {}
@@ -2403,9 +2476,10 @@
             orders.forEach(o => {
                 const amount = parseFloat(o.amount || 0);
                 volume += amount;
+                const isPro = isProSubscriptionOrder(o);
                 const baseBruto = amount > 0 ? (amount / 1.10) : 0;
-                const repassePrestador = baseBruto * 0.90; // R$ 135 para base de R$ 150
-                const retencaoPlataforma = amount - repassePrestador; // R$ 30 (10% cliente + 10% prestador)
+                const repassePrestador = isPro ? 0 : (baseBruto * 0.90);
+                const retencaoPlataforma = isPro ? amount : (amount - repassePrestador);
                 platformFeeTotal += retencaoPlataforma;
 
                 if (o.status === 'em_andamento' || o.status === 'pendente_aceite') {
@@ -2415,7 +2489,9 @@
                     pendingPix++;
                 } else if (o.status === 'concluido') {
                     completed++;
-                    released += repassePrestador;
+                    if (!isPro && !isCardAwaitingD30(o) && o.repassePixRealizado !== true) {
+                        released += repassePrestador;
+                    }
                 }
             });
 
@@ -4466,30 +4542,62 @@
 
             tbody.innerHTML = orders.map(o => {
                 const amount = parseFloat(o.amount || 0);
+                const isPro = isProSubscriptionOrder(o);
+                const isCard = !isPro && isCardPaymentOrder(o);
+                const awaitingD30 = isCard && isCardAwaitingD30(o);
+                const d30Date = isCard ? getCardD30Date(o) : null;
+                const d30Str = d30Date ? d30Date.toLocaleDateString('pt-BR') : '';
+
                 const baseBruto = amount > 0 ? (amount / 1.10) : 0;
-                const liquidoPrestador = baseBruto * 0.90;
-                const taxaImpetus = amount - liquidoPrestador;
+                const liquidoPrestador = isPro ? 0 : (baseBruto * 0.90);
+                const taxaImpetus = isPro ? amount : (amount - liquidoPrestador);
 
                 const isConcluido = (o.status === 'concluido' || o.concluidoPeloCliente === true);
                 const isRepassado = (o.repassePixRealizado === true || o.statusRepasse === 'repassado');
                 const isPagoCustodia = (o.pagoConfirmado === true || o.pagoEmCustodia === true || (o.paymentStatus === 'pago_infinitepay' || o.paymentStatus === 'pago_stripe_connect') || o.status === 'pendente_aceite' || o.status === 'em_andamento' || isConcluido);
 
                 let badgeClass = 'badge-amber';
-                let statusLabel = '🟡 Aguardando Pagamento Inicial';
+                let statusLabel = '🟡 Aguardando Pagamento';
 
-                if (isRepassado) {
+                if (isPro) {
+                    if (isPagoCustodia || isConcluido) {
+                        badgeClass = 'badge-green';
+                        statusLabel = '💎 PRO Ativo (100% Impetus)';
+                    } else {
+                        badgeClass = 'badge-amber';
+                        statusLabel = '💎 PRO — Aguardando PIX Itaú';
+                    }
+                } else if (isRepassado) {
                     badgeClass = 'badge-green';
                     statusLabel = '✅ PIX Repassado ao Prestador';
+                } else if (isConcluido && awaitingD30) {
+                    badgeClass = 'badge-amber';
+                    statusLabel = `💳 CARTÃO D+30 (Libera ${d30Str})`;
                 } else if (isConcluido) {
                     badgeClass = 'badge-green';
-                    statusLabel = '⚡ LIBERADO PELO CLIENTE (PRONTO PARA PIX)';
+                    statusLabel = '⚡ LIBERADO P/ PIX';
                 } else if (isPagoCustodia) {
                     badgeClass = 'badge-cyan';
-                    statusLabel = '🔒 Retido em Custódia (Em Atendimento)';
+                    statusLabel = isCard ? '🔒 Custódia Cartão (Em Atend.)' : '🔒 Custódia PIX (Em Atend.)';
                 }
 
                 const prestadorNome = o.professionalName || 'Prestador Mão na Roda';
-                const chavePix = o.pixKey || o.chavePix || o.pixPayload || o.professionalPhone || 'Chave PIX Cadastrada';
+                const bankInfo = (o.professionalUid && providerBankMap[o.professionalUid]) ? providerBankMap[o.professionalUid] : null;
+                const rawPixKey = (bankInfo && bankInfo.chavePix) || o.pixKey || o.chavePix || o.prestadorChavePix || '';
+                const tipoChave = (bankInfo && bankInfo.tipoChave) ? `${bankInfo.tipoChave}: ` : '';
+                const displayPixHtml = isPro
+                    ? `<div style="font-size: 10.5px; color: #C084FC; font-weight: 600;">Assinatura PRO — Receita Impetus</div>`
+                    : (rawPixKey
+                        ? `<div style="font-size: 10.5px; color: var(--cyan); font-family: 'JetBrains Mono'; max-width: 190px; word-break: break-all;">${escapeHtml(tipoChave + rawPixKey)}</div>`
+                        : `<div style="font-size: 10.5px; color: var(--amber);">⚠️ Sem chave PIX cadastrada</div>`);
+
+                const stripeRef = (o.stripePaymentIntentId || o.stripeSessionId || '').trim();
+                const safeStripeAttr = escapeHtml(stripeRef.replace(/['"\\]/g, ''));
+                const paymentBadgeHtml = isPro
+                    ? `<span style="display:inline-block;margin-top:3px;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(168,85,247,0.18);color:#D8B4FE;">💎 PRO PIX Itaú</span>`
+                    : (isCard
+                        ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(255,179,0,0.18);color:#FFD54F;">💳 Cartão Stripe</span>${stripeRef ? `<div style="font-size:9.5px;color:var(--text-muted);font-family:'JetBrains Mono';margin-top:2px;cursor:pointer;" onclick="copiarChavePix('${safeStripeAttr}')" title="Clique para copiar ID Stripe">${escapeHtml(stripeRef.substring(0, 16))}… 📋</div>` : ''}</div>`
+                        : `<span style="display:inline-block;margin-top:3px;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(0,229,255,0.14);color:var(--cyan);">⚡ PIX Itaú</span>`);
 
                 const clientEmail = (o.clientEmail || '').trim();
                 const clientDisplayName = o.clientName || (clientEmail ? clientEmail.split('@')[0] : 'Cliente App');
@@ -4505,67 +4613,80 @@
                 let actionHtml = '';
                 const safeDocIdAttr = escapeHtml((o.docId || '').replace(/['"\\]/g, ''));
                 const safePrestAttr = escapeHtml(prestadorNome.replace(/['"\\]/g, ''));
-                const safePixAttr = escapeHtml(String(chavePix).replace(/['"\\]/g, ''));
-                const btnExcluir = `<button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: rgba(255,59,48,0.5); color: #FF3B30;" onclick="confirmDeleteOrder('${safeDocIdAttr}')" title="Cancelar e Excluir Chamado de Teste">🗑️ Cancelar</button>`;
-                if (isRepassado) {
-                    actionHtml = `<div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;"><span style="font-size: 11px; color: var(--green); font-weight: 700;">✅ Repasse Finalizado</span> ${btnExcluir}</div>`;
+                const safePixAttr = escapeHtml(String(rawPixKey).replace(/['"\\]/g, ''));
+                const btnExcluir = `<button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; border-color: rgba(255,59,48,0.5); color: #FF3B30;" onclick="confirmDeleteOrder('${safeDocIdAttr}')" title="Cancelar e Excluir Chamado">🗑️</button>`;
+                const btnCopiarPix = rawPixKey
+                    ? `<button class="btn-action" style="padding: 4px 7px; font-size: 10.5px;" onclick="copiarChavePix('${safePixAttr}')" title="Copiar Chave PIX do Prestador">📋 PIX</button>`
+                    : '';
+
+                if (isPro) {
+                    actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: #D8B4FE; font-weight: 600;">Sem repasse</span> ${btnExcluir}</div>`;
+                } else if (isRepassado) {
+                    actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: var(--green); font-weight: 700;">✅ Pago</span> ${btnExcluir}</div>`;
+                } else if (isConcluido && awaitingD30) {
+                    actionHtml = `
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: rgba(255, 179, 0, 0.16); border: 1px solid #FFB300; color: #FFD54F;" onclick="confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}', '${d30Str}')" title="Aguardando compensação Cartão D+30 (${d30Str})">
+                                ⏳ D+30 (${d30Str.substring(0, 5)})
+                            </button>
+                            ${btnCopiarPix}
+                            ${btnExcluir}
+                        </div>
+                    `;
                 } else if (isConcluido) {
                     actionHtml = `
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px; background: rgba(0, 230, 118, 0.2); border: 1px solid #00E676; color: #00E676;" onclick="confirmDeleteOrder ? confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}') : null" title="Confirmar PIX Realizado">
-                                💸 Confirmar PIX Feito
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: rgba(0, 230, 118, 0.2); border: 1px solid #00E676; color: #00E676;" onclick="confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}', '')" title="Confirmar PIX Realizado">
+                                💸 Confirmar PIX
                             </button>
-                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="copiarChavePix('${safePixAttr}')" title="Copiar Chave PIX">
-                                📋 Copiar PIX
-                            </button>
+                            ${btnCopiarPix}
                             ${btnExcluir}
                         </div>
                     `;
                 } else if (isPagoCustodia) {
                     actionHtml = `
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="forceComplete('${safeDocIdAttr}')" title="Liberar Custódia Manualmente">
-                                🔓 Liberar Custódia
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px;" onclick="forceComplete('${safeDocIdAttr}')" title="Liberar Custódia Manualmente">
+                                🔓 Liberar
                             </button>
-                            <button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="copiarChavePix('${safePixAttr}')" title="Copiar Chave PIX">
-                                📋 Copiar PIX
-                            </button>
+                            ${btnCopiarPix}
                             ${btnExcluir}
                         </div>
                     `;
                 } else {
-                    actionHtml = `<div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;"><span style="font-size: 11px; color: var(--amber);">Aguardando Pagamento</span> ${btnExcluir}</div>`;
+                    actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: var(--amber);">Aguardando</span> ${btnExcluir}</div>`;
                 }
 
                 return `
                     <tr>
-                        <td>
-                            <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${escapeHtml((o.id || o.docId || '').substring(0, 8))}</strong>
-                            <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(dataStr)}</div>
+                        <td style="min-width: 112px;">
+                            <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${escapeHtml((o.id || o.docId || '').substring(0, 10))}</strong>
+                            <div style="font-size: 10px; color: var(--text-muted);">${escapeHtml(dataStr)}</div>
+                            ${paymentBadgeHtml}
                         </td>
-                        <td>
+                        <td style="max-width: 210px;">
                             <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(prestadorNome)}</div>
-                            <div style="font-size: 11px; color: var(--cyan); font-family: 'JetBrains Mono';">${escapeHtml(chavePix)}</div>
+                            ${displayPixHtml}
                         </td>
-                        <td>
+                        <td style="max-width: 170px;">
                             <div style="font-weight: 600;">${escapeHtml(clientDisplayName)}</div>
-                            ${clientEmail ? `<div style="font-size: 10px; color: var(--text-muted);">${escapeHtml(clientEmail)}</div>` : ''}
+                            ${clientEmail ? `<div style="font-size: 10px; color: var(--text-muted); word-break: break-all;">${escapeHtml(clientEmail)}</div>` : ''}
                         </td>
-                        <td style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--text-primary);">
+                        <td style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--text-primary); white-space: nowrap;">
                             R$ ${amount.toFixed(2).replace('.', ',')}
                         </td>
-                        <td style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--pink);">
+                        <td style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--pink); white-space: nowrap;">
                             R$ ${taxaImpetus.toFixed(2).replace('.', ',')}
-                            <div style="font-size: 9.5px; color: var(--text-muted); font-weight: normal;">(10% Cli + 10% Prest)</div>
+                            <div style="font-size: 9.5px; color: var(--text-muted); font-weight: normal;">${isPro ? '(100% Assinatura PRO)' : '(10% Cli + 10% Prest)'}</div>
                         </td>
-                        <td style="font-family: 'JetBrains Mono'; font-weight: 800; color: var(--green); font-size: 14px;">
+                        <td style="font-family: 'JetBrains Mono'; font-weight: 800; color: ${isPro ? 'var(--text-muted)' : 'var(--green)'}; font-size: 13px; white-space: nowrap;">
                             R$ ${liquidoPrestador.toFixed(2).replace('.', ',')}
                         </td>
-                        <td>
-                            <span class="badge ${badgeClass}">${statusLabel}</span>
+                        <td style="min-width: 145px;">
+                            <span class="badge ${badgeClass}" style="white-space: normal; line-height: 1.3;">${statusLabel}</span>
                             ${o.dataRepassePix ? `<div style="font-size: 9.5px; color: var(--text-muted); margin-top: 3px;">Em: ${new Date(o.dataRepassePix).toLocaleString('pt-BR')}</div>` : ''}
                         </td>
-                        <td>
+                        <td style="min-width: 130px;">
                             ${actionHtml}
                         </td>
                     </tr>
@@ -4602,8 +4723,13 @@
             });
         }
 
-        async function confirmarRepassePix(docId, valor, prestadorNome) {
-            if (!confirm(`Confirmar que a transferência PIX de R$ ${valor.toFixed(2).replace('.', ',')} foi efetuada para ${prestadorNome}?\n\nO sistema dará baixa na custódia e registrará a liquidação.`)) return;
+        async function confirmarRepassePix(docId, valor, prestadorNome, d30DateStr) {
+            if (d30DateStr) {
+                const proceedEarly = confirm(`⚠️ ATENÇÃO — PAGAMENTO NO CARTÃO DE CRÉDITO (REGRA D+30)\n\nA compensação da Stripe está prevista apenas para ${d30DateStr}.\n\nTem certeza absoluta que deseja marcar o repasse de R$ ${valor.toFixed(2).replace('.', ',')} para ${prestadorNome} como PAGO ANTECIPADAMENTE?`);
+                if (!proceedEarly) return;
+            } else {
+                if (!confirm(`Confirmar que a transferência PIX de R$ ${valor.toFixed(2).replace('.', ',')} foi efetuada para ${prestadorNome}?\n\nO sistema dará baixa na custódia e registrará a liquidação.`)) return;
+            }
             try {
                 showToast('⏳ Registrando baixa do PIX no Firestore...');
                 await ensureMasterAuth();
