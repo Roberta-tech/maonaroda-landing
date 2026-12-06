@@ -1411,11 +1411,11 @@
 
                     <div class="metric-card" style="--card-accent: var(--amber);">
                         <div class="metric-header">
-                            <span class="metric-label">Saques PIX Solicitados</span>
+                            <span class="metric-label">Pronto para PIX</span>
                             <div class="metric-icon">⚡</div>
                         </div>
                         <div class="metric-value" id="kpiPixWithdrawals">R$ 0,00</div>
-                        <div class="metric-sub">Transferências liberadas</div>
+                        <div class="metric-sub">Exclui PRO e Cartão em D+33</div>
                     </div>
                 </div>
 
@@ -1881,7 +1881,6 @@
         let providersData = [];
         let pricingData = [];
         let providerBankMap = {};
-        let _unsubBankAccounts = null;
 
         // Segurança Master: Autenticação Firebase obrigatória com e-mail verificado
         // Lista de administradores protegida por hash SHA-256 (zero e-mails em texto puro no código-fonte)
@@ -2316,7 +2315,6 @@
                 
                 // Conectar Listeners em Tempo Real (reiniciando conexões anteriores com segurança)
                 initLiveOpsMap();
-                listenDadosBancarios();
                 listenOrders();
                 listenUsers();
                 listenLogs();
@@ -2404,37 +2402,47 @@
                 Boolean((o.stripePaymentIntentId || '').trim());
         }
 
-        function getCardD30Date(o) {
-            let baseDate = new Date();
-            if (o.createdAt) {
+        function getCardD33Date(o) {
+            let baseDate = null;
+            const candidates = [o.paidAt, o.createdAt];
+            for (const raw of candidates) {
+                if (!raw) continue;
                 try {
-                    baseDate = o.createdAt.toDate ? o.createdAt.toDate() : new Date(o.createdAt);
+                    const parsed = raw.toDate ? raw.toDate() : new Date(raw);
+                    if (parsed && !isNaN(parsed.getTime())) {
+                        baseDate = parsed;
+                        break;
+                    }
                 } catch (_) {}
             }
-            return new Date(baseDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+            if (!baseDate) baseDate = new Date();
+            return new Date(baseDate.getTime() + 33 * 24 * 60 * 60 * 1000);
         }
 
-        function isCardAwaitingD30(o) {
+        function isCardAwaitingD33(o) {
             if (!isCardPaymentOrder(o)) return false;
-            return new Date() < getCardD30Date(o);
+            return new Date() < getCardD33Date(o);
         }
 
-        function listenDadosBancarios() {
-            if (_unsubBankAccounts) {
-                try { _unsubBankAccounts(); } catch (_) {}
-            }
-            _unsubBankAccounts = db.collection('dados_bancarios_prestadores').onSnapshot(snapshot => {
-                const map = {};
-                snapshot.forEach(doc => {
-                    map[doc.id] = doc.data() || {};
-                });
-                providerBankMap = map;
-                if (ordersData && ordersData.length > 0) {
-                    renderCustodia(ordersData);
-                }
-            }, err => {
-                console.warn('Aviso ao escutar dados_bancarios_prestadores:', err);
-            });
+        function isRefundedOrCanceledOrder(o) {
+            const st = String(o.status || '').trim().toLowerCase();
+            const ps = String(o.paymentStatus || '').trim().toLowerCase();
+            return st === 'cancelado' || st === 'estornado' || ps.includes('refund') || ps.includes('estorn');
+        }
+
+        function computeServiceProviderNet(o) {
+            if (isProSubscriptionOrder(o)) return 0;
+            const amount = parseFloat(o.amount || 0);
+            const discount = parseFloat(o.loyaltyDiscount || 0);
+            const effectiveGross = amount + (isNaN(discount) ? 0 : discount);
+            if (effectiveGross <= 0) return 0;
+            return (effectiveGross / 1.10) * 0.90;
+        }
+
+        function getOrderPixTxid(o) {
+            const explicit = String(o.pixTxid || '').replace(/[^0-9A-Za-z]/g, '').substring(0, 25);
+            if (explicit) return explicit;
+            return String(o.id || o.docId || '').replace(/[^0-9A-Za-z]/g, '').substring(0, 25);
         }
 
         function listenOrders() {
@@ -2463,34 +2471,65 @@
         }
 
         function updateOrderMetrics(orders) {
-            document.getElementById('badgeOrders').textContent = orders.length;
+            const serviceOrders = orders.filter(o => !isProSubscriptionOrder(o));
+            document.getElementById('badgeOrders').textContent = serviceOrders.length;
 
             let active = 0;
             let pendingPix = 0;
             let completed = 0;
             let volume = 0;
             let escrow = 0;
-            let released = 0;
+            let repassadoPrestadores = 0;
+            let prontoParaPix = 0;
             let platformFeeTotal = 0;
 
             orders.forEach(o => {
+                if (isRefundedOrCanceledOrder(o)) return;
                 const amount = parseFloat(o.amount || 0);
-                volume += amount;
                 const isPro = isProSubscriptionOrder(o);
-                const baseBruto = amount > 0 ? (amount / 1.10) : 0;
-                const repassePrestador = isPro ? 0 : (baseBruto * 0.90);
-                const retencaoPlataforma = isPro ? amount : (amount - repassePrestador);
-                platformFeeTotal += retencaoPlataforma;
+                const isConcluido = (o.status === 'concluido' || o.concluidoPeloCliente === true);
+                const isRepassado = (o.repassePixRealizado === true || o.statusRepasse === 'repassado');
+                const isPagoConfirmado = (
+                    o.pagoConfirmado === true ||
+                    o.pagoEmCustodia === true ||
+                    o.paymentStatus === 'pago_infinitepay' ||
+                    o.paymentStatus === 'pago_stripe_connect' ||
+                    o.status === 'pendente_aceite' ||
+                    o.status === 'em_andamento' ||
+                    o.status === 'aguardando_confirmacao_cliente' ||
+                    isConcluido
+                );
 
-                if (o.status === 'em_andamento' || o.status === 'pendente_aceite') {
+                // Assinatura PRO (PRO-*): 100% receita Impetus quando paga; NUNCA entra em Custódia, Repassado ou Pronto para PIX
+                if (isPro) {
+                    if (isPagoConfirmado) {
+                        platformFeeTotal += amount;
+                    }
+                    return;
+                }
+
+                volume += amount;
+                const repassePrestador = computeServiceProviderNet(o);
+                const retencaoPlataforma = Math.max(0, amount - repassePrestador);
+                if (isPagoConfirmado) {
+                    platformFeeTotal += retencaoPlataforma;
+                }
+
+                if (
+                    o.status === 'em_andamento' ||
+                    o.status === 'pendente_aceite' ||
+                    o.status === 'aguardando_confirmacao_cliente'
+                ) {
                     active++;
                     escrow += amount;
-                } else if (o.status === 'aguardando_pix') {
+                } else if (o.status === 'aguardando_pix' || o.status === 'aguardando_pagamento') {
                     pendingPix++;
-                } else if (o.status === 'concluido') {
+                } else if (isConcluido) {
                     completed++;
-                    if (!isPro && !isCardAwaitingD30(o) && o.repassePixRealizado !== true) {
-                        released += repassePrestador;
+                    if (isRepassado) {
+                        repassadoPrestadores += repassePrestador;
+                    } else if (!isCardAwaitingD33(o)) {
+                        prontoParaPix += repassePrestador;
                     }
                 }
             });
@@ -2503,9 +2542,9 @@
             // Custódia Tab
             document.getElementById('kpiEscrowTotal').textContent = `R$ ${escrow.toFixed(2).replace('.', ',')}`;
             document.getElementById('badgeCustodia').textContent = `R$ ${escrow.toFixed(2).replace('.', ',')}`;
-            document.getElementById('kpiReleasedPrestadores').textContent = `R$ ${released.toFixed(2).replace('.', ',')}`;
+            document.getElementById('kpiReleasedPrestadores').textContent = `R$ ${repassadoPrestadores.toFixed(2).replace('.', ',')}`;
             document.getElementById('kpiPlatformFee').textContent = `R$ ${platformFeeTotal.toFixed(2).replace('.', ',')}`;
-            document.getElementById('kpiPixWithdrawals').textContent = `R$ ${released.toFixed(2).replace('.', ',')}`;
+            document.getElementById('kpiPixWithdrawals').textContent = `R$ ${prontoParaPix.toFixed(2).replace('.', ',')}`;
         }
 
         function renderOrders(orders) {
@@ -2576,16 +2615,28 @@
                     liveGpsHtml = `<div style="margin-top: 4px;"><a href="${escapeHtml(gpsUrl)}" target="_blank" rel="noopener noreferrer" class="badge badge-green" style="font-size: 9.5px; text-decoration: none;">📍 GPS Ao Vivo no Mapa${gpsHora ? ' (' + escapeHtml(gpsHora) + ')' : ''}</a></div>`;
                 }
 
+                const isPro = isProSubscriptionOrder(o);
+                const isCard = !isPro && isCardPaymentOrder(o);
+                const txidVal = getOrderPixTxid(o);
+                const safeTxidAttr = escapeHtml(txidVal.replace(/['"\\]/g, ''));
+                const txidChipHtml = (!isCard && txidVal)
+                    ? `<div style="margin-top: 3px;"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:9.5px;font-family:'JetBrains Mono';background:rgba(0,229,255,0.12);color:var(--cyan);cursor:pointer;" onclick="copiarTextoSeguro('${safeTxidAttr}', 'TXID')" title="Clique para copiar TXID para conciliação no Itaú">TXID: ${escapeHtml(txidVal)} 📋</span></div>`
+                    : '';
+                const orderAmountNum = parseFloat(o.amount || 0);
+                const orderProviderNet = computeServiceProviderNet(o);
+                const orderPlatformFee = Math.max(0, orderAmountNum - orderProviderNet);
+
                 return `
                     <tr>
                         <td>
                             <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${escapeHtml((o.id || o.docId || '').substring(0, 8))}</strong>
                             <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(dateStr)}</div>
+                            ${txidChipHtml}
                             ${isDevOrder ? '<div style="font-size: 9.5px; color: #ffb300; font-weight: 700; margin-top: 2px;">🧪 Simulação / Dev</div>' : '<div style="font-size: 9.5px; color: #00E676; font-weight: 700; margin-top: 2px;">✅ Chamado Externo</div>'}
                         </td>
                         <td>
                             <strong>${escapeHtml(o.category || 'Serviço Geral')}</strong>
-                            <div style="font-size: 11px; color: var(--text-muted);">${(o.paymentMethod || '').includes('pix') ? 'PIX CNPJ • Startup Impetus (Itaú)' : (o.paymentMethod === 'stripe_connect_escrow' || o.paymentMethod === 'card_infinitepay' ? '💳 Cartão Oficial (Checkout)' : 'PIX CNPJ • Startup Impetus')}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${isPro ? '💎 PRO PIX Itaú (100% Impetus)' : (isCard ? '💳 Cartão Stripe (D+33)' : '⚡ PIX CNPJ • Startup Impetus (Itaú)')}</div>
                         </td>
                         <td>
                             <div style="font-weight: 600;">${escapeHtml(o.professionalName || 'Profissional Mão na Roda')}</div>
@@ -2597,10 +2648,10 @@
                             ${clientPhone ? `<div style="font-size: 10px; color: var(--text-muted);">${escapeHtml(clientPhone)}</div>` : ''}
                         </td>
                         <td style="font-family: 'JetBrains Mono';">
-                            <div style="font-weight: 700; color: var(--green);">R$ ${parseFloat(o.amount || 0).toFixed(2).replace('.', ',')}</div>
-                            ${(o.paymentMethod === 'pix_pro_mensal_itau' || (o.category || '').includes('PRO'))
-                                ? `<div style="font-size: 10.5px; color: var(--cyan); font-weight: 600;">100% Receita Impetus</div><div style="font-size: 10px; color: var(--text-muted);">Assinatura Mensal PIX</div>`
-                                : `<div style="font-size: 10.5px; color: var(--cyan); font-weight: 600;">Líq: R$ ${((parseFloat(o.amount || 0) > 0 ? (parseFloat(o.amount || 0) / 1.10) : 0) * 0.90).toFixed(2).replace('.', ',')}</div><div style="font-size: 10px; color: var(--text-muted);">Taxa Impetus: R$ ${(parseFloat(o.amount || 0) - ((parseFloat(o.amount || 0) > 0 ? (parseFloat(o.amount || 0) / 1.10) : 0) * 0.90)).toFixed(2).replace('.', ',')}</div>`
+                            <div style="font-weight: 700; color: var(--green);">R$ ${orderAmountNum.toFixed(2).replace('.', ',')}</div>
+                            ${isPro
+                                ? `<div style="font-size: 10.5px; color: var(--cyan); font-weight: 600;">Receita Plataforma: R$ ${orderAmountNum.toFixed(2).replace('.', ',')} (100% Itaú)</div><div style="font-size: 10px; color: var(--text-muted);">Líquido Prestador: R$ 0,00</div>`
+                                : `<div style="font-size: 10.5px; color: var(--cyan); font-weight: 600;">Líq: R$ ${orderProviderNet.toFixed(2).replace('.', ',')}</div><div style="font-size: 10px; color: var(--text-muted);">Taxa Impetus: R$ ${orderPlatformFee.toFixed(2).replace('.', ',')}</div>`
                             }
                         </td>
                         <td>
@@ -2969,11 +3020,21 @@
             }
             _unsubUsers = db.collection('users').onSnapshot(snapshot => {
                 usersData = [];
+                const pixMetaMap = {};
                 snapshot.forEach(doc => {
                     const data = doc.data();
                     data.docId = doc.id;
                     usersData.push(data);
+                    const uidKey = data.uid || doc.id;
+                    if (data.hasPixKey === true || data.pixKeyMasked) {
+                        pixMetaMap[uidKey] = {
+                            hasPixKey: true,
+                            chavePixMasked: data.pixKeyMasked || '***',
+                            tipoChave: data.pixTipoChave || 'PIX'
+                        };
+                    }
                 });
+                providerBankMap = pixMetaMap;
                 usersData.sort((a, b) => {
                     const msB = parseAnyTimestampMs(b.created_time || b.createdAt || b.pro_solicitado_em);
                     const msA = parseAnyTimestampMs(a.created_time || a.createdAt || a.pro_solicitado_em);
@@ -2986,6 +3047,7 @@
                 renderHomologacoes();
                 if (ordersData && ordersData.length > 0) {
                     renderOrders(ordersData);
+                    renderCustodia(ordersData);
                 }
                 updateLiveOpsMap();
             }, async err => {
@@ -4544,13 +4606,14 @@
                 const amount = parseFloat(o.amount || 0);
                 const isPro = isProSubscriptionOrder(o);
                 const isCard = !isPro && isCardPaymentOrder(o);
-                const awaitingD30 = isCard && isCardAwaitingD30(o);
-                const d30Date = isCard ? getCardD30Date(o) : null;
-                const d30Str = d30Date ? d30Date.toLocaleDateString('pt-BR') : '';
+                const awaitingD33 = isCard && isCardAwaitingD33(o);
+                const d33Date = isCard ? getCardD33Date(o) : null;
+                const d33Str = d33Date ? d33Date.toLocaleDateString('pt-BR') : '';
 
-                const baseBruto = amount > 0 ? (amount / 1.10) : 0;
-                const liquidoPrestador = isPro ? 0 : (baseBruto * 0.90);
-                const taxaImpetus = isPro ? amount : (amount - liquidoPrestador);
+                const liquidoPrestador = isPro ? 0 : computeServiceProviderNet(o);
+                const taxaImpetus = isPro ? amount : Math.max(0, amount - liquidoPrestador);
+                const txidVal = getOrderPixTxid(o);
+                const safeTxidAttr = escapeHtml(txidVal.replace(/['"\\]/g, ''));
 
                 const isConcluido = (o.status === 'concluido' || o.concluidoPeloCliente === true);
                 const isRepassado = (o.repassePixRealizado === true || o.statusRepasse === 'repassado');
@@ -4559,10 +4622,13 @@
                 let badgeClass = 'badge-amber';
                 let statusLabel = '🟡 Aguardando Pagamento';
 
-                if (isPro) {
+                if (isRefundedOrCanceledOrder(o)) {
+                    badgeClass = 'badge-red';
+                    statusLabel = '❌ Cancelado / Estornado';
+                } else if (isPro) {
                     if (isPagoCustodia || isConcluido) {
                         badgeClass = 'badge-green';
-                        statusLabel = '💎 PRO Ativo (100% Impetus)';
+                        statusLabel = '💎 PRO Ativo (100% Itaú)';
                     } else {
                         badgeClass = 'badge-amber';
                         statusLabel = '💎 PRO — Aguardando PIX Itaú';
@@ -4570,9 +4636,9 @@
                 } else if (isRepassado) {
                     badgeClass = 'badge-green';
                     statusLabel = '✅ PIX Repassado ao Prestador';
-                } else if (isConcluido && awaitingD30) {
+                } else if (isConcluido && awaitingD33) {
                     badgeClass = 'badge-amber';
-                    statusLabel = `💳 CARTÃO D+30 (Libera ${d30Str})`;
+                    statusLabel = `💳 CARTÃO D+33 (Libera ${d33Str})`;
                 } else if (isConcluido) {
                     badgeClass = 'badge-green';
                     statusLabel = '⚡ LIBERADO P/ PIX';
@@ -4582,22 +4648,27 @@
                 }
 
                 const prestadorNome = o.professionalName || 'Prestador Mão na Roda';
-                const bankInfo = (o.professionalUid && providerBankMap[o.professionalUid]) ? providerBankMap[o.professionalUid] : null;
-                const rawPixKey = (bankInfo && bankInfo.chavePix) || o.pixKey || o.chavePix || o.prestadorChavePix || '';
+                const profUid = String(o.professionalUid || '').trim();
+                const bankInfo = (profUid && providerBankMap[profUid]) ? providerBankMap[profUid] : null;
+                const hasPixVault = Boolean(bankInfo && bankInfo.hasPixKey);
+                const maskedPix = bankInfo && bankInfo.chavePixMasked ? bankInfo.chavePixMasked : '';
                 const tipoChave = (bankInfo && bankInfo.tipoChave) ? `${bankInfo.tipoChave}: ` : '';
                 const displayPixHtml = isPro
-                    ? `<div style="font-size: 10.5px; color: #C084FC; font-weight: 600;">Assinatura PRO — Receita Impetus</div>`
-                    : (rawPixKey
-                        ? `<div style="font-size: 10.5px; color: var(--cyan); font-family: 'JetBrains Mono'; max-width: 190px; word-break: break-all;">${escapeHtml(tipoChave + rawPixKey)}</div>`
-                        : `<div style="font-size: 10.5px; color: var(--amber);">⚠️ Sem chave PIX cadastrada</div>`);
+                    ? `<div style="font-size: 10.5px; color: #C084FC; font-weight: 600;">Receita Plataforma: R$ ${amount.toFixed(2).replace('.', ',')} (100% Itaú)</div>`
+                    : (hasPixVault
+                        ? `<div style="font-size: 10.5px; color: var(--cyan); font-family: 'JetBrains Mono'; max-width: 190px; word-break: break-all;">🔒 ${escapeHtml(tipoChave + maskedPix)}</div>`
+                        : `<div style="font-size: 10.5px; color: var(--amber);">⚠️ Prestador sem Chave PIX</div>`);
 
                 const stripeRef = (o.stripePaymentIntentId || o.stripeSessionId || '').trim();
                 const safeStripeAttr = escapeHtml(stripeRef.replace(/['"\\]/g, ''));
+                const txidHtml = txidVal
+                    ? `<div style="font-size:9.5px;color:var(--cyan);font-family:'JetBrains Mono';margin-top:2px;cursor:pointer;" onclick="copiarTextoSeguro('${safeTxidAttr}', 'TXID')" title="Clique para copiar TXID para conciliação no Itaú">TXID: ${escapeHtml(txidVal)} 📋</div>`
+                    : '';
                 const paymentBadgeHtml = isPro
-                    ? `<span style="display:inline-block;margin-top:3px;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(168,85,247,0.18);color:#D8B4FE;">💎 PRO PIX Itaú</span>`
+                    ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(168,85,247,0.18);color:#D8B4FE;">💎 PRO PIX Itaú</span>${txidHtml}</div>`
                     : (isCard
-                        ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(255,179,0,0.18);color:#FFD54F;">💳 Cartão Stripe</span>${stripeRef ? `<div style="font-size:9.5px;color:var(--text-muted);font-family:'JetBrains Mono';margin-top:2px;cursor:pointer;" onclick="copiarChavePix('${safeStripeAttr}')" title="Clique para copiar ID Stripe">${escapeHtml(stripeRef.substring(0, 16))}… 📋</div>` : ''}</div>`
-                        : `<span style="display:inline-block;margin-top:3px;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(0,229,255,0.14);color:var(--cyan);">⚡ PIX Itaú</span>`);
+                        ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(255,179,0,0.18);color:#FFD54F;">💳 CARTÃO D+33</span>${stripeRef ? `<div style="font-size:9.5px;color:var(--text-muted);font-family:'JetBrains Mono';margin-top:2px;cursor:pointer;" onclick="copiarTextoSeguro('${safeStripeAttr}', 'ID Stripe')" title="Clique para copiar ID Stripe">${escapeHtml(stripeRef.substring(0, 16))}… 📋</div>` : ''}</div>`
+                        : `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(0,229,255,0.14);color:var(--cyan);">⚡ PIX Itaú</span>${txidHtml}</div>`);
 
                 const clientEmail = (o.clientEmail || '').trim();
                 const clientDisplayName = o.clientName || (clientEmail ? clientEmail.split('@')[0] : 'Cliente App');
@@ -4612,22 +4683,22 @@
 
                 let actionHtml = '';
                 const safeDocIdAttr = escapeHtml((o.docId || '').replace(/['"\\]/g, ''));
+                const safeProfUidAttr = escapeHtml(profUid.replace(/['"\\]/g, ''));
                 const safePrestAttr = escapeHtml(prestadorNome.replace(/['"\\]/g, ''));
-                const safePixAttr = escapeHtml(String(rawPixKey).replace(/['"\\]/g, ''));
                 const btnExcluir = `<button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; border-color: rgba(255,59,48,0.5); color: #FF3B30;" onclick="confirmDeleteOrder('${safeDocIdAttr}')" title="Cancelar e Excluir Chamado">🗑️</button>`;
-                const btnCopiarPix = rawPixKey
-                    ? `<button class="btn-action" style="padding: 4px 7px; font-size: 10.5px;" onclick="copiarChavePix('${safePixAttr}')" title="Copiar Chave PIX do Prestador">📋 PIX</button>`
+                const btnCopiarPix = (!isPro && profUid)
+                    ? `<button class="btn-action" style="padding: 4px 7px; font-size: 10.5px;" onclick="copiarChavePixSegura('${safeProfUidAttr}', '${safeDocIdAttr}')" title="Descriptografar sob demanda e copiar Chave PIX com auditoria LGPD">📋 PIX</button>`
                     : '';
 
                 if (isPro) {
                     actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: #D8B4FE; font-weight: 600;">Sem repasse</span> ${btnExcluir}</div>`;
                 } else if (isRepassado) {
                     actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: var(--green); font-weight: 700;">✅ Pago</span> ${btnExcluir}</div>`;
-                } else if (isConcluido && awaitingD30) {
+                } else if (isConcluido && awaitingD33) {
                     actionHtml = `
                         <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: rgba(255, 179, 0, 0.16); border: 1px solid #FFB300; color: #FFD54F;" onclick="confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}', '${d30Str}')" title="Aguardando compensação Cartão D+30 (${d30Str})">
-                                ⏳ D+30 (${d30Str.substring(0, 5)})
+                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: rgba(255, 179, 0, 0.16); border: 1px solid #FFB300; color: #FFD54F;" onclick="confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}', '${d33Str}')" title="Aguardando compensação Cartão D+33 (${d33Str})">
+                                ⏳ D+33 (${d33Str.substring(0, 5)})
                             </button>
                             ${btnCopiarPix}
                             ${btnExcluir}
@@ -4677,7 +4748,7 @@
                         </td>
                         <td style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--pink); white-space: nowrap;">
                             R$ ${taxaImpetus.toFixed(2).replace('.', ',')}
-                            <div style="font-size: 9.5px; color: var(--text-muted); font-weight: normal;">${isPro ? '(100% Assinatura PRO)' : '(10% Cli + 10% Prest)'}</div>
+                            <div style="font-size: 9.5px; color: var(--text-muted); font-weight: normal;">${isPro ? '(100% Itaú)' : '(10% Cli + 10% Prest)'}</div>
                         </td>
                         <td style="font-family: 'JetBrains Mono'; font-weight: 800; color: ${isPro ? 'var(--text-muted)' : 'var(--green)'}; font-size: 13px; white-space: nowrap;">
                             R$ ${liquidoPrestador.toFixed(2).replace('.', ',')}
@@ -4711,21 +4782,63 @@
             renderCustodia(filtered);
         }
 
-        function copiarChavePix(pixKey) {
-            if (!pixKey || pixKey === 'Chave PIX Cadastrada') {
-                alert('Chave PIX não informada no pedido.');
-                return;
-            }
-            navigator.clipboard.writeText(pixKey).then(() => {
-                showToast('📋 Chave PIX copiada para a área de transferência!');
+        function copiarTextoSeguro(texto, label) {
+            if (!texto) return;
+            navigator.clipboard.writeText(texto).then(() => {
+                showToast(`📋 ${label || 'Texto'} copiado para a área de transferência!`);
             }).catch(() => {
-                prompt('Copie a chave PIX abaixo:', pixKey);
+                prompt(`Copie o ${label || 'código'} abaixo:`, texto);
             });
         }
 
-        async function confirmarRepassePix(docId, valor, prestadorNome, d30DateStr) {
-            if (d30DateStr) {
-                const proceedEarly = confirm(`⚠️ ATENÇÃO — PAGAMENTO NO CARTÃO DE CRÉDITO (REGRA D+30)\n\nA compensação da Stripe está prevista apenas para ${d30DateStr}.\n\nTem certeza absoluta que deseja marcar o repasse de R$ ${valor.toFixed(2).replace('.', ',')} para ${prestadorNome} como PAGO ANTECIPADAMENTE?`);
+        async function copiarChavePixSegura(professionalUid, orderId) {
+            if (!professionalUid) {
+                alert('Prestador não identificado neste pedido.');
+                return;
+            }
+            try {
+                const okAuth = await ensureMasterAuth();
+                if (!okAuth) return;
+                const user = firebase.auth().currentUser;
+                if (!user) {
+                    alert('Sessão administrativa expirada. Faça login novamente.');
+                    return;
+                }
+                showToast('🔐 Descriptografando Chave PIX com auditoria LGPD...');
+                const idToken = await user.getIdToken(true);
+                const resp = await fetch('https://us-central1-impetus-mvp.cloudfunctions.net/obterChavePixMaster', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + idToken
+                    },
+                    body: JSON.stringify({
+                        data: {
+                            professionalUid: professionalUid,
+                            orderId: orderId || ''
+                        }
+                    })
+                });
+                const payload = await resp.json();
+                if (!resp.ok || payload.error) {
+                    const errMsg = (payload && payload.error && payload.error.message) || 'Acesso negado ou chave não encontrada.';
+                    throw new Error(errMsg);
+                }
+                const data = payload.result || payload.data || {};
+                const chave = String(data.chavePix || '').trim();
+                if (!chave) {
+                    throw new Error('Prestador ainda não cadastrou Chave PIX.');
+                }
+                await navigator.clipboard.writeText(chave);
+                showToast('📋 Chave PIX copiada com auditoria LGPD registrada!');
+            } catch (err) {
+                alert('Não foi possível obter a Chave PIX segura: ' + (err && err.message ? err.message : 'erro desconhecido'));
+            }
+        }
+
+        async function confirmarRepassePix(docId, valor, prestadorNome, d33DateStr) {
+            if (d33DateStr) {
+                const proceedEarly = confirm(`⚠️ ATENÇÃO — PAGAMENTO NO CARTÃO DE CRÉDITO (REGRA D+33)\n\nA compensação da Stripe está prevista apenas para ${d33DateStr}.\n\nTem certeza absoluta que deseja marcar o repasse de R$ ${valor.toFixed(2).replace('.', ',')} para ${prestadorNome} como PAGO ANTECIPADAMENTE?`);
                 if (!proceedEarly) return;
             } else {
                 if (!confirm(`Confirmar que a transferência PIX de R$ ${valor.toFixed(2).replace('.', ',')} foi efetuada para ${prestadorNome}?\n\nO sistema dará baixa na custódia e registrará a liquidação.`)) return;
