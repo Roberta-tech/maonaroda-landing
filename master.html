@@ -1241,7 +1241,10 @@
                 </div>
             </div>
             <div class="topbar-actions">
-                <button type="button" id="btnTopbarSoundToggle" class="btn-action" onclick="toggleOpsAlertSound()" style="border-color: var(--cyan); color: var(--cyan);" title="Ligar/desligar alerta sonoro de novos pedidos e pagamentos confirmados">
+                <button type="button" id="topbarSupportBadge" class="btn-action" onclick="switchTab('suporte-alertas')" style="border-color: rgba(255, 0, 128, 0.35); color: var(--text-muted);" title="Abrir alertas de suporte e incidentes ao vivo">
+                    <span>🚨 Suporte (<span id="topbarSupportCount">0</span>)</span>
+                </button>
+                <button type="button" id="btnTopbarSoundToggle" class="btn-action" onclick="toggleOpsAlertSound()" style="border-color: var(--cyan); color: var(--cyan);" title="Ligar/desligar alerta sonoro de novos pedidos, pagamentos e alertas de suporte">
                     <span>🔊 Som: ON</span>
                 </button>
                 <button class="btn-action" onclick="refreshData()">
@@ -1791,38 +1794,45 @@
                 <div class="panel-card">
                     <div class="panel-header">
                         <div class="panel-title">
-                            <span>🚨 Auditoria Sigilosa de Suporte & Incidentes (<span id="countAlertas">0</span> Alertas)</span>
-                            <span class="badge badge-pink" id="alertasSyncBadge">🔴 Escuta Ativa em Tempo Real</span>
+                            <span>🚨 Alertas de Suporte & Incidentes Ao Vivo (<span id="countAlertas">0</span>)</span>
+                            <span class="badge badge-pink" id="alertasSyncBadge">● Ao vivo • onSnapshot</span>
                         </div>
                         <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                             <div class="search-box">
                                 <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                <input type="text" id="alertSearch" class="search-input" placeholder="Buscar alerta por e-mail ou motivo..." oninput="filterAlerts()">
+                                <input type="text" id="alertSearch" class="search-input" placeholder="Buscar por e-mail, UID, pedido ou motivo..." oninput="filterAlerts()">
                             </div>
                         </div>
+                    </div>
+
+                    <div class="quick-filters-bar" id="alertStatusFilters">
+                        <button type="button" class="quick-filter-chip active" data-af="all" onclick="setAlertStatusFilter('all')">Todos <span class="qf-count" data-af-count="all">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-af="aberto" onclick="setAlertStatusFilter('aberto')">🔴 Abertos <span class="qf-count" data-af-count="aberto">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-af="em_atendimento" onclick="setAlertStatusFilter('em_atendimento')">🟡 Em atendimento <span class="qf-count" data-af-count="em_atendimento">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-af="resolvido" onclick="setAlertStatusFilter('resolvido')">✅ Resolvidos <span class="qf-count" data-af-count="resolvido">0</span></button>
                     </div>
                     
                     <div style="margin-bottom: 16px; padding: 14px 18px; border-radius: 12px; background: rgba(255, 0, 128, 0.08); border: 1px solid rgba(255, 0, 128, 0.25); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                         <div style="display: flex; align-items: center; gap: 12px;">
                             <span style="font-size: 24px;">🛡️</span>
                             <div>
-                                <strong style="color: #fff; font-size: 13.5px;">Auditoria de Contatos com WhatsApp Comercial:</strong>
-                                <p style="margin: 2px 0 0; color: var(--text-muted); font-size: 12px;">Todos os acionamentos de suporte pelo app ou landing são notificados instantaneamente no e-mail sigiloso <strong style="color: var(--cyan);">startup.impetus@gmail.com</strong> e sincronizados aqui na Torre Master.</p>
+                                <strong style="color: #fff; font-size: 13.5px;">Monitoramento em Tempo Real de Suporte & Disputas:</strong>
+                                <p style="margin: 2px 0 0; color: var(--text-muted); font-size: 12px;">Todos os acionamentos da coleção <code style="color: var(--cyan);">alertas_suporte</code> disparam alerta visual + sonoro na Torre Master e permitem pausar o repasse de pedidos vinculados em 1 clique.</p>
                             </div>
                         </div>
-                        <span class="badge badge-cyan" style="font-family: 'JetBrains Mono'; font-size: 11px;">E-mail Roberta Ativo ✅</span>
+                        <span class="badge badge-cyan" style="font-family: 'JetBrains Mono'; font-size: 11px;">Torre Master Ativa ✅</span>
                     </div>
 
                     <div class="table-responsive">
                         <table>
                             <thead>
                                 <tr>
-                                    <th style="min-width: 150px;">Data / Horário</th>
-                                    <th style="min-width: 140px;">Tipo de Evento</th>
-                                    <th style="min-width: 200px;">Usuário / E-mail</th>
-                                    <th style="min-width: 110px;">Origem</th>
-                                    <th style="min-width: 260px;">Motivo / Ocorrência</th>
-                                    <th style="min-width: 120px;">Detalhes</th>
+                                    <th style="min-width: 145px;">Horário / Origem</th>
+                                    <th style="min-width: 195px;">Quem Acionou</th>
+                                    <th style="min-width: 160px;">Pedido Vinculado</th>
+                                    <th style="min-width: 260px;">Tipo & Motivo / Mensagem</th>
+                                    <th style="min-width: 135px;">Status</th>
+                                    <th style="min-width: 220px;">Ações Rápidas</th>
                                 </tr>
                             </thead>
                             <tbody id="alertasTableBody">
@@ -2492,6 +2502,7 @@
                 listenOrders();
                 listenUsers();
                 listenLogs();
+                listenAlertasSuporte();
                 initHomologacoesListener();
 
                 // Carregar Dados Locais
@@ -2657,7 +2668,8 @@
             if (isRefundedOrCanceledOrder(o) || isProSubscriptionOrder(o)) return false;
             const isConcluido = (o.status === 'concluido' || o.concluidoPeloCliente === true);
             const isRepassado = (o.repassePixRealizado === true || o.statusRepasse === 'repassado');
-            return isConcluido && !isRepassado && !isCardAwaitingD33(o);
+            const isPausado = (o.statusRepasse === 'pausado_disputa');
+            return isConcluido && !isRepassado && !isPausado && !isCardAwaitingD33(o);
         }
 
         function matchesQuickFilter(o, qf) {
@@ -2754,6 +2766,9 @@
                 updateOrderMetrics(ordersData);
                 updateLiveOpsMap();
                 checkLiveOperationalAlerts(ordersData);
+                if (typeof filterAlerts === 'function' && Array.isArray(rawAlertas) && rawAlertas.length > 0) {
+                    filterAlerts();
+                }
 
                 if (liveEvents.length > 0) {
                     const paidEvt = liveEvents.find(e => e.type === 'paid');
@@ -2827,13 +2842,13 @@
                 ) {
                     active++;
                     escrow += amount;
-                } else if (o.status === 'aguardando_pix' || o.status === 'aguardando_pagamento') {
+                } else if (o.status === 'aguardando_pix' || o.status === 'aguardando_pagamento' || o.status === 'aguardando_cartao') {
                     pendingPix++;
                 } else if (isConcluido) {
                     completed++;
                     if (isRepassado) {
                         repassadoPrestadores += repassePrestador;
-                    } else if (!isCardAwaitingD33(o)) {
+                    } else if (o.statusRepasse !== 'pausado_disputa' && !isCardAwaitingD33(o)) {
                         prontoParaPix += repassePrestador;
                     }
                 }
@@ -2869,7 +2884,7 @@
                 let badgeClass = 'badge-cyan';
                 let statusLabel = o.status || 'Pendente';
                 const isPaidStripe = (o.pagoConfirmado === true || o.pagoEmCustodia === true || (o.paymentStatus === 'pago_infinitepay' || o.paymentStatus === 'pago_stripe_connect') || o.status === 'pendente_aceite' || o.status === 'em_andamento' || o.status === 'concluido' || o.paymentMethod === 'card_paid');
-                const isWaitingPayment = (o.status === 'aguardando_pix' || o.status === 'aguardando_pagamento' || !isPaidStripe);
+                const isWaitingPayment = (o.status === 'aguardando_pix' || o.status === 'aguardando_pagamento' || o.status === 'aguardando_cartao' || !isPaidStripe);
 
                 if (o.status === 'concluido') { badgeClass = 'badge-green'; statusLabel = '✅ Concluído'; }
                 else if (o.status === 'pendente_aceite' || o.pagoEmCustodia === true || (o.paymentStatus === 'pago_infinitepay' || o.paymentStatus === 'pago_stripe_connect')) { badgeClass = 'badge-green'; statusLabel = '🔒 Em Custódia (Pago)'; }
@@ -4664,6 +4679,7 @@
                 listenOrders();
                 listenUsers();
                 listenLogs();
+                listenAlertasSuporte();
                 loadPricing();
             }
         }
@@ -4832,33 +4848,182 @@
                 alert('Erro ao enviar mensagem: ' + e.message);
             }
         }
-        // ================= AUDITORIA DE ALERTAS DE SUPORTE (ROBERTA) =================
+        // ================= AUDITORIA & MONITORAMENTO AO VIVO DE ALERTAS DE SUPORTE =================
         let rawAlertas = [];
-        try {
-            db.collection('alertas_suporte').orderBy('created_at', 'desc').limit(100).onSnapshot(snapshot => {
-                rawAlertas = [];
-                snapshot.forEach(doc => {
-                    rawAlertas.push({ id: doc.id, ...doc.data() });
+        let _unsubAlertasSuporte = null;
+        let _alertasInitialSnapshotDone = false;
+        let _activeAlertStatusFilter = 'all';
+        const _liveHighlightedAlertIds = new Map();
+
+        function normalizeAlertStatus(status) {
+            const st = String(status || '').trim().toLowerCase();
+            if (st === 'em_atendimento') return 'em_atendimento';
+            if (st === 'resolvido') return 'resolvido';
+            return 'aberto';
+        }
+
+        function isAlertRowHighlighted(alertId) {
+            if (!alertId) return false;
+            const exp = _liveHighlightedAlertIds.get(alertId);
+            if (!exp) return false;
+            if (Date.now() > exp) {
+                _liveHighlightedAlertIds.delete(alertId);
+                return false;
+            }
+            return true;
+        }
+
+        function resolveLinkedOrderForAlert(alert) {
+            const list = Array.isArray(ordersData) ? ordersData : [];
+            const explicitRaw = String(alert.orderId || alert.pedidoId || alert.chamadoId || '').trim();
+            if (explicitRaw) {
+                const cleanId = explicitRaw.replace(/^#/, '');
+                const found = list.find(o => o.docId === cleanId || o.id === cleanId);
+                return { orderId: found ? (found.docId || found.id) : cleanId, order: found || null, inferred: false };
+            }
+
+            const combinedText = `${alert.motivo || ''} ${alert.detalhes || ''}`;
+            const mnrMatch = combinedText.match(/#?(MNR-[0-9A-Za-z_-]{3,32})/i);
+            if (mnrMatch && mnrMatch[1]) {
+                const extracted = mnrMatch[1].toUpperCase();
+                const found = list.find(o =>
+                    String(o.docId || '').toUpperCase() === extracted ||
+                    String(o.id || '').toUpperCase() === extracted
+                );
+                return { orderId: found ? (found.docId || found.id) : extracted, order: found || null, inferred: false };
+            }
+
+            const uid = String(alert.uid || '').trim();
+            const email = String(alert.email || '').trim().toLowerCase();
+            if ((uid && uid !== 'anonimo') || (email && email !== 'nao_autenticado')) {
+                const userOrders = list.filter(o =>
+                    !isProSubscriptionOrder(o) &&
+                    !isRefundedOrCanceledOrder(o) &&
+                    (
+                        (uid && uid !== 'anonimo' && (o.clientUid === uid || o.professionalUid === uid)) ||
+                        (email && email !== 'nao_autenticado' && String(o.clientEmail || '').trim().toLowerCase() === email)
+                    )
+                );
+                if (userOrders.length > 0) {
+                    const topOrder = userOrders[0];
+                    return { orderId: topOrder.docId || topOrder.id || '', order: topOrder, inferred: true };
+                }
+            }
+            return null;
+        }
+
+        function updateAlertBadgesAndCounters(list) {
+            const items = Array.isArray(list) ? list : [];
+            const counts = {
+                all: items.length,
+                aberto: items.filter(a => normalizeAlertStatus(a.status) === 'aberto').length,
+                em_atendimento: items.filter(a => normalizeAlertStatus(a.status) === 'em_atendimento').length,
+                resolvido: items.filter(a => normalizeAlertStatus(a.status) === 'resolvido').length
+            };
+            const openTotal = counts.aberto + counts.em_atendimento;
+
+            Object.keys(counts).forEach(k => {
+                document.querySelectorAll(`[data-af-count="${k}"]`).forEach(el => {
+                    el.textContent = counts[k];
                 });
-                renderAlertas(rawAlertas);
-            }, err => {
-                console.warn('Erro ao escutar alertas_suporte:', err);
             });
-        } catch(e) {
-            console.warn(e);
+
+            const countEl = document.getElementById('countAlertas');
+            if (countEl) countEl.textContent = `${openTotal} aberto(s) / ${counts.all} total`;
+
+            const sidebarBadge = document.getElementById('badgeAlertas');
+            if (sidebarBadge) sidebarBadge.textContent = openTotal;
+
+            const topCount = document.getElementById('topbarSupportCount');
+            if (topCount) topCount.textContent = openTotal;
+
+            const topBtn = document.getElementById('topbarSupportBadge');
+            if (topBtn) {
+                if (openTotal > 0) {
+                    topBtn.style.borderColor = 'var(--pink)';
+                    topBtn.style.color = '#FF66B2';
+                    topBtn.style.background = 'rgba(255, 0, 128, 0.18)';
+                    topBtn.style.fontWeight = '700';
+                } else {
+                    topBtn.style.borderColor = 'rgba(255, 0, 128, 0.35)';
+                    topBtn.style.color = 'var(--text-muted)';
+                    topBtn.style.background = '';
+                    topBtn.style.fontWeight = '600';
+                }
+            }
+        }
+
+        function listenAlertasSuporte() {
+            if (!db) return;
+            if (_unsubAlertasSuporte) {
+                try { _unsubAlertasSuporte(); } catch (_) {}
+            }
+            const syncBadge = document.getElementById('alertasSyncBadge');
+            try {
+                _unsubAlertasSuporte = db.collection('alertas_suporte')
+                    .orderBy('created_at', 'desc')
+                    .limit(100)
+                    .onSnapshot(snapshot => {
+                        const newAlerts = [];
+                        if (_alertasInitialSnapshotDone && typeof snapshot.docChanges === 'function') {
+                            snapshot.docChanges().forEach(change => {
+                                if (change.type === 'added') {
+                                    const data = change.doc.data() || {};
+                                    _liveHighlightedAlertIds.set(change.doc.id, Date.now() + 8000);
+                                    newAlerts.push({ id: change.doc.id, ...data });
+                                }
+                            });
+                        }
+
+                        rawAlertas = [];
+                        snapshot.forEach(doc => {
+                            rawAlertas.push({ id: doc.id, ...doc.data() });
+                        });
+                        _alertasInitialSnapshotDone = true;
+
+                        if (syncBadge) {
+                            syncBadge.textContent = '● Ao vivo • onSnapshot';
+                            syncBadge.className = 'badge badge-green';
+                        }
+                        updateLiveSyncClock();
+                        updateAlertBadgesAndCounters(rawAlertas);
+                        filterAlerts();
+
+                        if (newAlerts.length > 0) {
+                            const latest = newAlerts[0];
+                            const quem = latest.email && latest.email !== 'nao_autenticado' ? latest.email : (latest.uid || 'Usuário');
+                            const motivo = latest.motivo || 'Novo acionamento de suporte';
+                            playOpsAlertTone('support');
+                            showToast(`🚨 Novo alerta de suporte (${quem}): ${motivo}`);
+                            showLiveOpsAlertBanner(`🚨 ALERTA DE SUPORTE AO VIVO — ${quem}: ${motivo}`, true);
+                        }
+                    }, async err => {
+                        console.warn('Erro ao escutar alertas_suporte:', err);
+                        if (syncBadge) {
+                            syncBadge.textContent = '⚠️ Reconectando...';
+                            syncBadge.className = 'badge badge-amber';
+                        }
+                        await ensureMasterAuth();
+                    });
+            } catch (e) {
+                console.warn('Falha ao iniciar listener alertas_suporte:', e);
+            }
+        }
+
+        function setAlertStatusFilter(statusFilter) {
+            _activeAlertStatusFilter = statusFilter || 'all';
+            document.querySelectorAll('#alertStatusFilters .quick-filter-chip').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-af') === _activeAlertStatusFilter);
+            });
+            filterAlerts();
         }
 
         function renderAlertas(list) {
             const tbody = document.getElementById('alertasTableBody');
-            const countEl = document.getElementById('countAlertas');
-            const badgeEl = document.getElementById('badgeAlertas');
-            if (countEl) countEl.textContent = list.length;
-            if (badgeEl) badgeEl.textContent = list.length;
-
             if (!tbody) return;
 
-            if (!list.length) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 30px;">Aguardando acionamentos... Nenhuma ocorrência recente registrada.</td></tr>';
+            if (!list || !list.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 30px;">Nenhum alerta de suporte encontrado para o filtro atual.</td></tr>';
                 return;
             }
 
@@ -4870,21 +5035,102 @@
                         dtStr = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
                     } catch (_) {}
                 }
-                const isWhatsApp = a.tipo === 'whatsapp_clique';
-                const badgeColor = isWhatsApp ? 'badge-green' : 'badge-pink';
-                const badgeText = isWhatsApp ? '📱 WhatsApp Suporte' : '⚠️ Denúncia / Falha';
 
+                const normStatus = normalizeAlertStatus(a.status);
+                let statusBadgeClass = 'badge-red';
+                let statusBadgeLabel = '🔴 Aberto';
+                if (normStatus === 'em_atendimento') {
+                    statusBadgeClass = 'badge-amber';
+                    statusBadgeLabel = '🟡 Em atendimento';
+                } else if (normStatus === 'resolvido') {
+                    statusBadgeClass = 'badge-green';
+                    statusBadgeLabel = '✅ Resolvido';
+                }
+
+                const isWhatsApp = a.tipo === 'whatsapp_clique';
+                const tipoColor = isWhatsApp ? 'badge-cyan' : 'badge-pink';
+                const tipoText = isWhatsApp ? '📱 Suporte Oficial' : `⚠️ ${escapeHtml(a.tipo || 'Denúncia / Falha')}`;
+
+                const matchedUser = (usersData || []).find(u =>
+                    (a.uid && a.uid !== 'anonimo' && (u.uid === a.uid || u.docId === a.uid)) ||
+                    (a.email && u.email && u.email.toLowerCase() === String(a.email).toLowerCase())
+                );
+                const userName = matchedUser ? (matchedUser.display_name || matchedUser.displayName || matchedUser.nome || '') : '';
+
+                const linked = resolveLinkedOrderForAlert(a);
+                const linkedOrderId = linked ? linked.orderId : '';
+                const linkedOrder = linked ? linked.order : null;
+                const isOrderPaused = Boolean(linkedOrder && linkedOrder.statusRepasse === 'pausado_disputa');
+                const safeAlertId = escapeHtml(String(a.id || '').replace(/['"\\]/g, ''));
+                const safeOrderId = escapeHtml(String(linkedOrderId || '').replace(/['"\\]/g, ''));
+
+                let orderCellHtml = '<span style="font-size: 11px; color: var(--text-muted);">Sem pedido vinculado</span>';
+                if (linkedOrderId) {
+                    const orderAmt = linkedOrder ? `R$ ${parseFloat(linkedOrder.amount || 0).toFixed(2).replace('.', ',')}` : '';
+                    const orderStatus = linkedOrder ? String(linkedOrder.status || '') : '';
+                    const inferredHint = linked.inferred
+                        ? '<div style="font-size: 9.5px; color: var(--text-muted); margin-top: 2px;">Último pedido do usuário</div>'
+                        : '<div style="font-size: 9.5px; color: var(--cyan); margin-top: 2px;">Citado no alerta</div>';
+                    const pausedPill = isOrderPaused
+                        ? '<div style="margin-top: 3px;"><span class="badge badge-red" style="font-size: 9.5px; padding: 2px 6px;">⏸️ Repasse Pausado</span></div>'
+                        : '';
+                    orderCellHtml = `
+                        <div style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--cyan); font-size: 11.5px;">#${escapeHtml(linkedOrderId.substring(0, 14))}</div>
+                        ${orderAmt ? `<div style="font-size: 10.5px; color: var(--text-primary);">${escapeHtml(orderAmt)} • ${escapeHtml(orderStatus)}</div>` : ''}
+                        ${inferredHint}
+                        ${pausedPill}
+                    `;
+                }
+
+                const updatedByHtml = a.atualizado_por
+                    ? `<div style="font-size: 9.5px; color: var(--text-muted); margin-top: 3px;">por ${escapeHtml(String(a.atualizado_por).split('@')[0])}</div>`
+                    : '';
+
+                const btnEmAtendimento = normStatus !== 'em_atendimento'
+                    ? `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: #FFB300; color: #FFD54F;" onclick="atualizarStatusAlertaSuporte('${safeAlertId}', 'em_atendimento')" title="Marcar alerta como Em atendimento">🟡 Em atendimento</button>`
+                    : '';
+                const btnResolvido = normStatus !== 'resolvido'
+                    ? `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: var(--green); color: var(--green);" onclick="atualizarStatusAlertaSuporte('${safeAlertId}', 'resolvido')" title="Marcar alerta como Resolvido">✅ Resolvido</button>`
+                    : `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px;" onclick="atualizarStatusAlertaSuporte('${safeAlertId}', 'aberto')" title="Reabrir alerta">↩️ Reabrir</button>`;
+                const btnVerPedido = linkedOrderId
+                    ? `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: var(--cyan); color: var(--cyan);" onclick="localizarPedidoDoAlerta('${safeOrderId}')" title="Localizar pedido na aba Custódia">🔍 Ver Pedido</button>`
+                    : '';
+                const btnPausarRepasse = linkedOrder && !isProSubscriptionOrder(linkedOrder) && !(linkedOrder.repassePixRealizado === true || linkedOrder.statusRepasse === 'repassado')
+                    ? (isOrderPaused
+                        ? `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: var(--green); color: var(--green);" onclick="alternarPausaRepassePedido('${safeOrderId}', false, '${safeAlertId}')" title="Retomar liberação de repasse deste pedido">▶️ Retomar Repasse</button>`
+                        : `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: #FF3B30; color: #FF6B6B; background: rgba(255,59,48,0.12);" onclick="alternarPausaRepassePedido('${safeOrderId}', true, '${safeAlertId}')" title="Pausar repasse PIX deste pedido por disputa/suporte">⏸️ Pausar Repasse</button>`)
+                    : '';
+
+                const rowClass = isAlertRowHighlighted(a.id) ? ' class="live-row-highlight"' : '';
                 return `
-                    <tr>
-                        <td style="font-family: 'JetBrains Mono'; font-size: 11.5px; color: var(--text-muted);">${escapeHtml(dtStr)}</td>
-                        <td><span class="badge ${badgeColor}">${badgeText}</span></td>
+                    <tr${rowClass} data-alert-id="${safeAlertId}">
                         <td>
-                            <strong style="color: var(--text-primary); font-size: 12.5px;">${escapeHtml(a.email || 'Não informado')}</strong>
-                            <div style="font-family: 'JetBrains Mono'; font-size: 10px; color: var(--cyan);">${escapeHtml((a.uid || 'anonimo').substring(0, 16))}...</div>
+                            <div style="font-family: 'JetBrains Mono'; font-size: 11px; color: var(--text-primary);">${escapeHtml(dtStr)}</div>
+                            <div style="margin-top: 4px;"><span class="badge badge-cyan" style="font-size: 10px;">${escapeHtml(a.plataforma || 'App')}</span></div>
                         </td>
-                        <td><span class="badge badge-cyan">${escapeHtml(a.plataforma || 'Web')}</span></td>
-                        <td style="font-size: 12.5px; color: #fff;">${escapeHtml(a.motivo || 'Acionamento de suporte')}</td>
-                        <td style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(a.detalhes || 'Sem detalhes')}</td>
+                        <td>
+                            ${userName ? `<div style="font-weight: 700; color: #fff; font-size: 12.5px;">${escapeHtml(userName)}</div>` : ''}
+                            <div style="color: var(--text-primary); font-size: 12px; word-break: break-all;">${escapeHtml(a.email || 'Não informado')}</div>
+                            <div style="font-family: 'JetBrains Mono'; font-size: 10px; color: var(--cyan);">${escapeHtml((a.uid || 'anonimo').substring(0, 18))}${a.uid && a.uid.length > 18 ? '…' : ''}</div>
+                        </td>
+                        <td>${orderCellHtml}</td>
+                        <td>
+                            <div style="margin-bottom: 4px;"><span class="badge ${tipoColor}" style="font-size: 10px;">${tipoText}</span></div>
+                            <div style="font-size: 12.5px; color: #fff; font-weight: 600;">${escapeHtml(a.motivo || 'Acionamento de suporte')}</div>
+                            ${a.detalhes ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px; white-space: pre-wrap;">${escapeHtml(a.detalhes)}</div>` : ''}
+                        </td>
+                        <td>
+                            <span class="badge ${statusBadgeClass}">${statusBadgeLabel}</span>
+                            ${updatedByHtml}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                                ${btnEmAtendimento}
+                                ${btnResolvido}
+                                ${btnVerPedido}
+                                ${btnPausarRepasse}
+                            </div>
+                        </td>
                     </tr>
                 `;
             }).join('');
@@ -4892,17 +5138,95 @@
 
         function filterAlerts() {
             const q = (document.getElementById('alertSearch')?.value || '').toLowerCase().trim();
-            if (!q) {
-                renderAlertas(rawAlertas);
-                return;
-            }
-            const filtered = rawAlertas.filter(a => 
-                (a.email || '').toLowerCase().includes(q) ||
-                (a.motivo || '').toLowerCase().includes(q) ||
-                (a.tipo || '').toLowerCase().includes(q) ||
-                (a.detalhes || '').toLowerCase().includes(q)
-            );
+            const filtered = (rawAlertas || []).filter(a => {
+                if (_activeAlertStatusFilter !== 'all' && normalizeAlertStatus(a.status) !== _activeAlertStatusFilter) {
+                    return false;
+                }
+                if (!q) return true;
+                const linked = resolveLinkedOrderForAlert(a);
+                const linkedId = linked ? String(linked.orderId || '').toLowerCase() : '';
+                return (
+                    (a.email || '').toLowerCase().includes(q) ||
+                    (a.uid || '').toLowerCase().includes(q) ||
+                    (a.motivo || '').toLowerCase().includes(q) ||
+                    (a.tipo || '').toLowerCase().includes(q) ||
+                    (a.detalhes || '').toLowerCase().includes(q) ||
+                    linkedId.includes(q)
+                );
+            });
             renderAlertas(filtered);
+        }
+
+        async function atualizarStatusAlertaSuporte(alertId, novoStatus) {
+            if (!alertId || !db) return;
+            try {
+                await ensureMasterAuth();
+                const curUser = firebase.auth().currentUser;
+                const adminEmail = (curUser && curUser.email) ? curUser.email : 'admin';
+                await db.collection('alertas_suporte').doc(alertId).update({
+                    status: novoStatus,
+                    lido: true,
+                    atualizado_por: adminEmail,
+                    atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                const labelMap = {
+                    aberto: 'Aberto',
+                    em_atendimento: 'Em atendimento',
+                    resolvido: 'Resolvido'
+                };
+                showToast(`✅ Alerta atualizado para: ${labelMap[novoStatus] || novoStatus}`);
+            } catch (err) {
+                console.error('Erro ao atualizar alerta de suporte:', err);
+                alert('Erro ao atualizar alerta de suporte: ' + (err && err.message ? err.message : err));
+            }
+        }
+
+        function localizarPedidoDoAlerta(orderId) {
+            if (!orderId) return;
+            switchTab('custodia');
+            setOrderQuickFilter('all');
+            const input = document.getElementById('custodiaSearch');
+            if (input) input.value = orderId;
+            _liveHighlightedOrderIds.set(orderId, Date.now() + 8000);
+            filterCustodia();
+            showToast(`🔍 Pedido #${orderId} localizado em Custódia & Escrow.`);
+        }
+
+        async function alternarPausaRepassePedido(orderId, pausar, alertId) {
+            if (!orderId || !db) return;
+            const msg = pausar
+                ? `⏸️ PAUSAR REPASSE DO PEDIDO #${orderId}?\n\nO repasse PIX ao prestador ficará bloqueado na Torre Master (fora do indicador "Pronto para PIX") até você retomar manualmente.`
+                : `▶️ RETOMAR REPASSE DO PEDIDO #${orderId}?\n\nO bloqueio de disputa será removido e o pedido voltará ao fluxo normal de custódia.`;
+            if (!confirm(msg)) return;
+            try {
+                await ensureMasterAuth();
+                const curUser = firebase.auth().currentUser;
+                const adminEmail = (curUser && curUser.email) ? curUser.email : 'admin';
+                await db.collection('solicitacoes_servico').doc(orderId).update({
+                    statusRepasse: pausar ? 'pausado_disputa' : 'pendente'
+                });
+                if (pausar && alertId) {
+                    await db.collection('alertas_suporte').doc(alertId).update({
+                        status: 'em_atendimento',
+                        lido: true,
+                        atualizado_por: adminEmail,
+                        atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
+                    }).catch(() => {});
+                }
+                await db.collection('logs_sistema').add({
+                    severity: pausar ? 'WARNING' : 'INFO',
+                    category: 'DISPUTA_REPASSE',
+                    message: pausar
+                        ? `Repasse PIX PAUSADO por suporte/disputa no pedido #${orderId} (${adminEmail})`
+                        : `Repasse PIX RETOMADO no pedido #${orderId} (${adminEmail})`,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    platform: 'Torre Master'
+                }).catch(() => {});
+                showToast(pausar ? `⏸️ Repasse do pedido #${orderId} pausado com segurança!` : `▶️ Repasse do pedido #${orderId} retomado!`);
+            } catch (err) {
+                console.error('Erro ao pausar/retomar repasse:', err);
+                alert('Erro ao atualizar trava de repasse: ' + (err && err.message ? err.message : err));
+            }
         }
 
 
@@ -4938,6 +5262,7 @@
 
                 const isConcluido = (o.status === 'concluido' || o.concluidoPeloCliente === true);
                 const isRepassado = (o.repassePixRealizado === true || o.statusRepasse === 'repassado');
+                const isRepassePausado = (o.statusRepasse === 'pausado_disputa');
                 const isPagoCustodia = (o.pagoConfirmado === true || o.pagoEmCustodia === true || (o.paymentStatus === 'pago_infinitepay' || o.paymentStatus === 'pago_stripe_connect') || o.status === 'pendente_aceite' || o.status === 'em_andamento' || isConcluido);
 
                 let badgeClass = 'badge-amber';
@@ -4957,6 +5282,9 @@
                 } else if (isRepassado) {
                     badgeClass = 'badge-green';
                     statusLabel = '✅ PIX Repassado ao Prestador';
+                } else if (isRepassePausado) {
+                    badgeClass = 'badge-red';
+                    statusLabel = '⏸️ REPASSE PAUSADO (DISPUTA)';
                 } else if (isConcluido && awaitingD33) {
                     badgeClass = 'badge-amber';
                     statusLabel = `💳 CARTÃO D+33 (Libera ${d33Str})`;
@@ -5015,6 +5343,16 @@
                     actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: #D8B4FE; font-weight: 600;">Sem repasse</span> ${btnExcluir}</div>`;
                 } else if (isRepassado) {
                     actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: var(--green); font-weight: 700;">✅ Pago</span> ${btnExcluir}</div>`;
+                } else if (isRepassePausado) {
+                    actionHtml = `
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: rgba(0, 230, 118, 0.14); border: 1px solid #00E676; color: #00E676;" onclick="alternarPausaRepassePedido('${safeDocIdAttr}', false, '')" title="Remover bloqueio de disputa e retomar repasse">
+                                ▶️ Retomar Repasse
+                            </button>
+                            ${btnCopiarPix}
+                            ${btnExcluir}
+                        </div>
+                    `;
                 } else if (isConcluido && awaitingD33) {
                     actionHtml = `
                         <div style="display: flex; gap: 5px; flex-wrap: wrap;">
@@ -5160,6 +5498,11 @@
         }
 
         async function confirmarRepassePix(docId, valor, prestadorNome, d33DateStr) {
+            const currentOrder = (ordersData || []).find(o => o.docId === docId || o.id === docId);
+            if (currentOrder && currentOrder.statusRepasse === 'pausado_disputa') {
+                alert('⏸️ Este repasse está PAUSADO por disputa/suporte. Retome o repasse antes de confirmar o PIX.');
+                return;
+            }
             if (d33DateStr) {
                 const proceedEarly = confirm(`⚠️ ATENÇÃO — PAGAMENTO NO CARTÃO DE CRÉDITO (REGRA D+33)\n\nA compensação da Stripe está prevista apenas para ${d33DateStr}.\n\nTem certeza absoluta que deseja marcar o repasse de R$ ${valor.toFixed(2).replace('.', ',')} para ${prestadorNome} como PAGO ANTECIPADAMENTE?`);
                 if (!proceedEarly) return;
@@ -5536,11 +5879,13 @@
                 const now = ctx.currentTime;
                 const freqs = kind === 'sla'
                     ? [880, 660, 880]
-                    : (kind === 'payment' ? [523.25, 659.25, 783.99] : [587.33, 880]);
+                    : (kind === 'support'
+                        ? [784, 987.77, 1174.66]
+                        : (kind === 'payment' ? [523.25, 659.25, 783.99] : [587.33, 880]));
                 freqs.forEach((f, idx) => {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
-                    osc.type = kind === 'sla' ? 'sawtooth' : 'sine';
+                    osc.type = kind === 'sla' ? 'sawtooth' : (kind === 'support' ? 'triangle' : 'sine');
                     osc.frequency.setValueAtTime(f, now + idx * 0.14);
                     gain.gain.setValueAtTime(0.08, now + idx * 0.14);
                     gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.13);
