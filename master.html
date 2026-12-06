@@ -981,6 +981,147 @@
             70% { transform: scale(1.22); box-shadow: 0 0 0 12px rgba(0, 229, 255, 0); }
             100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 229, 255, 0); }
         }
+        /* Filtros rápidos & destaque em tempo real */
+        .quick-filters-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(14, 19, 31, 0.55);
+        }
+        .quick-filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .quick-filter-chip:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+        .quick-filter-chip.active {
+            background: rgba(0, 229, 255, 0.16);
+            border-color: var(--cyan);
+            color: var(--cyan);
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.18);
+        }
+        .quick-filter-chip .qf-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10.5px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: inherit;
+        }
+        @keyframes liveRowGlow {
+            0% { background-color: rgba(0, 230, 118, 0.28); box-shadow: inset 3px 0 0 #00E676; }
+            45% { background-color: rgba(0, 229, 255, 0.18); box-shadow: inset 3px 0 0 #00E5FF; }
+            100% { background-color: transparent; box-shadow: inset 0 0 0 transparent; }
+        }
+        tr.live-row-highlight {
+            animation: liveRowGlow 5.5s ease-out forwards;
+        }
+        .mobile-nav-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--cyan);
+            font-size: 18px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .mobile-sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 6, 10, 0.72);
+            z-index: 95;
+        }
+        .mobile-sidebar-backdrop.open {
+            display: block;
+        }
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+                z-index: 120;
+            }
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            .main-wrapper {
+                margin-left: 0;
+                width: 100%;
+                max-width: 100%;
+            }
+            .mobile-nav-toggle {
+                display: inline-flex;
+            }
+            .topbar {
+                height: auto;
+                min-height: 64px;
+                padding: 12px 16px;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+            .topbar-title {
+                flex-wrap: wrap;
+                gap: 8px;
+                min-width: 0;
+            }
+            .topbar-title h2 {
+                font-size: 16px;
+            }
+            .topbar-actions {
+                flex-wrap: wrap;
+                gap: 8px;
+                width: 100%;
+            }
+            .content-container {
+                padding: 16px;
+                max-width: 100%;
+                overflow-x: hidden;
+            }
+            .panel-header, .quick-filters-bar {
+                padding: 14px 16px;
+            }
+            .search-box {
+                min-width: 0;
+                width: 100%;
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+                gap: 12px;
+                margin-bottom: 18px;
+            }
+            .metric-card {
+                padding: 16px;
+            }
+            .metric-value {
+                font-size: 21px;
+            }
+            #toast {
+                left: 16px;
+                right: 16px;
+                bottom: 16px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1085,28 +1226,34 @@
         </div>
     </aside>
 
+    <div id="mobileSidebarBackdrop" class="mobile-sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
     <!-- Main Wrapper -->
     <main class="main-wrapper">
         <!-- Top Bar -->
         <header class="topbar">
             <div class="topbar-title">
+                <button type="button" class="mobile-nav-toggle" onclick="toggleMobileSidebar()" aria-label="Abrir menu">☰</button>
                 <h2 id="pageTitle">Radar Operacional de Chamados</h2>
-                <div class="status-pill">
+                <div class="status-pill" title="Conexão em tempo real via Firestore onSnapshot">
                     <span class="status-dot"></span>
-                    <span id="firestoreStatus">🟢 Torre Master Ativa (impetus-mvp)</span>
+                    <span id="firestoreStatus">● Ao vivo • --:--:--</span>
                 </div>
             </div>
             <div class="topbar-actions">
+                <button type="button" id="btnTopbarSoundToggle" class="btn-action" onclick="toggleOpsAlertSound()" style="border-color: var(--cyan); color: var(--cyan);" title="Ligar/desligar alerta sonoro de novos pedidos e pagamentos confirmados">
+                    <span>🔊 Som: ON</span>
+                </button>
                 <button class="btn-action" onclick="refreshData()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                    <span>Atualizar</span>
+                    <span>Reconectar</span>
                 </button>
                 <a href="https://appmaonaroda.com.br/app/" target="_blank" class="btn-action" style="color: var(--pink); border-color: rgba(255, 46, 147, 0.3);">
-                    <span>📱 Abrir Web App</span>
+                    <span>📱 Web App</span>
                 </a>
                 <a href="https://appmaonaroda.com.br" target="_blank" class="btn-action">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                    <span>Ver Landing</span>
+                    <span>Landing</span>
                 </a>
             </div>
         </header>
@@ -1202,12 +1349,19 @@
                     <div class="panel-header">
                         <div class="panel-title">
                             <span>📡 Fluxo de Serviços em Tempo Real</span>
-                            <span class="badge badge-cyan" id="liveCounterBadge">Ao Vivo</span>
+                            <span class="badge badge-green" id="liveCounterBadge">● Ao vivo</span>
                         </div>
                         <div class="search-box">
                             <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                            <input type="text" id="orderSearch" class="search-input" placeholder="Buscar por ID, cliente, profissional ou categoria..." oninput="filterOrders()">
+                            <input type="text" id="orderSearch" class="search-input" placeholder="Buscar por ID, TXID, cliente, profissional ou categoria..." oninput="filterOrders()">
                         </div>
+                    </div>
+                    <div class="quick-filters-bar" id="radarQuickFilters">
+                        <button type="button" class="quick-filter-chip active" data-qf="all" onclick="setOrderQuickFilter('all')">Todos <span class="qf-count" data-qf-count="all">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-qf="aguardando_pagamento" onclick="setOrderQuickFilter('aguardando_pagamento')">⏳ Aguardando Pagamento <span class="qf-count" data-qf-count="aguardando_pagamento">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-qf="pronto_pix" onclick="setOrderQuickFilter('pronto_pix')">⚡ Pronto para Repasse PIX <span class="qf-count" data-qf-count="pronto_pix">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-qf="cartao_d33" onclick="setOrderQuickFilter('cartao_d33')">💳 Cartão D+33 <span class="qf-count" data-qf-count="cartao_d33">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-qf="pro" onclick="setOrderQuickFilter('pro')">💎 Assinaturas PRO <span class="qf-count" data-qf-count="pro">0</span></button>
                     </div>
                     <div class="table-responsive">
                         <table>
@@ -1450,12 +1604,19 @@
                     <div class="panel-header">
                         <div class="panel-title">
                             <span>💸 Fila de Custódia & Repasses PIX dos Prestadores</span>
-                            <span class="badge badge-green" id="custodiaLiveBadge">Sincronizado</span>
+                            <span class="badge badge-green" id="custodiaLiveBadge">● Ao vivo</span>
                         </div>
                         <div class="search-box">
                             <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                            <input type="text" id="custodiaSearch" class="search-input" placeholder="Buscar por chamado, prestador ou cliente..." oninput="filterCustodia()">
+                            <input type="text" id="custodiaSearch" class="search-input" placeholder="Buscar por chamado, TXID, prestador ou cliente..." oninput="filterCustodia()">
                         </div>
+                    </div>
+                    <div class="quick-filters-bar" id="custodiaQuickFilters">
+                        <button type="button" class="quick-filter-chip active" data-qf="all" onclick="setOrderQuickFilter('all')">Todos <span class="qf-count" data-qf-count="all">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-qf="aguardando_pagamento" onclick="setOrderQuickFilter('aguardando_pagamento')">⏳ Aguardando Pagamento <span class="qf-count" data-qf-count="aguardando_pagamento">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-qf="pronto_pix" onclick="setOrderQuickFilter('pronto_pix')">⚡ Pronto para Repasse PIX <span class="qf-count" data-qf-count="pronto_pix">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-qf="cartao_d33" onclick="setOrderQuickFilter('cartao_d33')">💳 Cartão D+33 <span class="qf-count" data-qf-count="cartao_d33">0</span></button>
+                        <button type="button" class="quick-filter-chip" data-qf="pro" onclick="setOrderQuickFilter('pro')">💎 Assinaturas PRO <span class="qf-count" data-qf-count="pro">0</span></button>
                     </div>
                     <div class="table-responsive">
                         <table>
@@ -1883,12 +2044,10 @@
         let providerBankMap = {};
 
         // Segurança Master: Autenticação Firebase obrigatória com e-mail verificado
-        // Lista de administradores protegida por hash SHA-256 (zero e-mails em texto puro no código-fonte)
+        // Lista de administradores protegida por hash SHA-256 (apenas contas oficiais ativas)
         const AUTHORIZED_ADMIN_SHA256 = Object.freeze([
             '3c9c039fb3eae9981e945bc3295e8f53bdb800ef7cb68c2d9f3fe99db2da570f',
-            '06a7a5cfd403809bc63f6d6a5d716a868237af2f66f38d10ebebfdbfc65c943d',
-            '4ebc720307afcb365b8f0df8eed57d41364ac0b308992ebaf1792f1777717f3b',
-            'ccefaa13eff475b8c458e2647b9cbba6df6f13f509d416dadebffab62c899de7'
+            '06a7a5cfd403809bc63f6d6a5d716a868237af2f66f38d10ebebfdbfc65c943d'
         ]);
 
         // Controle Anti-Força-Bruta e Auto-Lock por Inatividade (15 minutos)
@@ -2191,19 +2350,33 @@
             return null;
         }
 
+        function toggleMobileSidebar(forceState) {
+            const sidebar = document.querySelector('.sidebar');
+            const backdrop = document.getElementById('mobileSidebarBackdrop');
+            if (!sidebar) return;
+            const next = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('mobile-open');
+            sidebar.classList.toggle('mobile-open', next);
+            if (backdrop) backdrop.classList.toggle('open', next);
+        }
+
         function updateLiveSyncClock() {
-            const el = document.getElementById('firestoreStatus');
-            if (!el) return;
             const nowStr = new Date().toLocaleTimeString('pt-BR', {
                 hour: '2-digit',
                 minute: '2-digit',
                 second: '2-digit',
                 timeZone: 'America/Sao_Paulo'
             });
-            const curUser = firebase.apps.length ? firebase.auth().currentUser : null;
-            el.textContent = curUser
-                ? `🟢 AO VIVO (${nowStr}) • ${curUser.email}`
-                : `🟢 AO VIVO (${nowStr}) • Firestore impetus-mvp`;
+            const el = document.getElementById('firestoreStatus');
+            if (el) {
+                const curUser = firebase.apps.length ? firebase.auth().currentUser : null;
+                el.textContent = curUser
+                    ? `● Ao vivo • ${nowStr} • ${curUser.email}`
+                    : `● Ao vivo • ${nowStr}`;
+            }
+            const liveBadge = document.getElementById('liveCounterBadge');
+            if (liveBadge) liveBadge.textContent = `● Ao vivo • ${nowStr}`;
+            const custBadge = document.getElementById('custodiaLiveBadge');
+            if (custBadge) custBadge.textContent = `● Ao vivo • ${nowStr}`;
         }
 
         // Checar persistência real do Firebase Auth ao carregar (sessão efêmera SESSION — morre ao fechar aba)
@@ -2233,6 +2406,7 @@
 
         // Alternar Abas
         function switchTab(tabId) {
+            toggleMobileSidebar(false);
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
 
@@ -2300,7 +2474,7 @@
                         if (nameEl) nameEl.textContent = 'Tatiane';
                         if (roleEl) roleEl.textContent = 'Gestão Financeira & Faturamento';
                         if (avEl) avEl.textContent = 'TI';
-                    } else if (email.includes('roberta') || email === 'startup.impetus@gmail.com' || email === 'torre.master@appmaonaroda.com.br') {
+                    } else if (email === 'startup.impetus@gmail.com') {
                         if (nameEl) nameEl.textContent = 'Roberta Ferreira';
                         if (roleEl) roleEl.textContent = 'Tech Lead & Founder';
                         if (avEl) avEl.textContent = 'RF';
@@ -2445,25 +2619,156 @@
             return String(o.id || o.docId || '').replace(/[^0-9A-Za-z]/g, '').substring(0, 25);
         }
 
+        let _activeOrderQuickFilter = 'all';
+        let _ordersInitialSnapshotDone = false;
+        const _orderPaymentStateMap = new Map();
+        const _liveHighlightedOrderIds = new Map();
+
+        function isOrderPaidConfirmed(o) {
+            const st = String(o.status || '').toLowerCase();
+            const ps = String(o.paymentStatus || '').toLowerCase();
+            return (
+                o.pagoConfirmado === true ||
+                o.pagoEmCustodia === true ||
+                ps === 'pago_infinitepay' ||
+                ps === 'pago_stripe_connect' ||
+                ps === 'pago_pix_itau' ||
+                ps === 'pago_pix_pro_itau' ||
+                st === 'pendente_aceite' ||
+                st === 'em_andamento' ||
+                st === 'aguardando_confirmacao_cliente' ||
+                st === 'concluido' ||
+                o.concluidoPeloCliente === true
+            );
+        }
+
+        function isOrderAwaitingPayment(o) {
+            if (isRefundedOrCanceledOrder(o)) return false;
+            const st = String(o.status || '').toLowerCase();
+            return (
+                st === 'aguardando_pix' ||
+                st === 'aguardando_pagamento' ||
+                st === 'aguardando_cartao' ||
+                !isOrderPaidConfirmed(o)
+            );
+        }
+
+        function isOrderReadyForPixPayout(o) {
+            if (isRefundedOrCanceledOrder(o) || isProSubscriptionOrder(o)) return false;
+            const isConcluido = (o.status === 'concluido' || o.concluidoPeloCliente === true);
+            const isRepassado = (o.repassePixRealizado === true || o.statusRepasse === 'repassado');
+            return isConcluido && !isRepassado && !isCardAwaitingD33(o);
+        }
+
+        function matchesQuickFilter(o, qf) {
+            if (!qf || qf === 'all') return true;
+            if (qf === 'aguardando_pagamento') return isOrderAwaitingPayment(o);
+            if (qf === 'pronto_pix') return isOrderReadyForPixPayout(o);
+            if (qf === 'cartao_d33') return !isProSubscriptionOrder(o) && isCardPaymentOrder(o) && !isRefundedOrCanceledOrder(o);
+            if (qf === 'pro') return isProSubscriptionOrder(o);
+            return true;
+        }
+
+        function updateQuickFilterCounts(orders) {
+            const list = Array.isArray(orders) ? orders : [];
+            const counts = {
+                all: list.length,
+                aguardando_pagamento: list.filter(o => matchesQuickFilter(o, 'aguardando_pagamento')).length,
+                pronto_pix: list.filter(o => matchesQuickFilter(o, 'pronto_pix')).length,
+                cartao_d33: list.filter(o => matchesQuickFilter(o, 'cartao_d33')).length,
+                pro: list.filter(o => matchesQuickFilter(o, 'pro')).length
+            };
+            Object.keys(counts).forEach(key => {
+                document.querySelectorAll(`[data-qf-count="${key}"]`).forEach(el => {
+                    el.textContent = counts[key];
+                });
+            });
+        }
+
+        function setOrderQuickFilter(qf) {
+            _activeOrderQuickFilter = qf || 'all';
+            document.querySelectorAll('.quick-filter-chip').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-qf') === _activeOrderQuickFilter);
+            });
+            filterOrders();
+            filterCustodia();
+        }
+
+        function isRowLiveHighlighted(docId) {
+            if (!docId) return false;
+            const exp = _liveHighlightedOrderIds.get(docId);
+            if (!exp) return false;
+            if (Date.now() > exp) {
+                _liveHighlightedOrderIds.delete(docId);
+                return false;
+            }
+            return true;
+        }
+
         function listenOrders() {
             if (_unsubOrders) {
                 try { _unsubOrders(); } catch (_) {}
             }
             _unsubOrders = db.collection('solicitacoes_servico').onSnapshot(snapshot => {
+                const liveEvents = [];
+                if (_ordersInitialSnapshotDone && typeof snapshot.docChanges === 'function') {
+                    snapshot.docChanges().forEach(change => {
+                        const docId = change.doc.id;
+                        const data = change.doc.data() || {};
+                        data.docId = docId;
+                        const wasPaid = _orderPaymentStateMap.get(docId) === true;
+                        const isPaidNow = isOrderPaidConfirmed(data);
+
+                        if (change.type === 'added') {
+                            _liveHighlightedOrderIds.set(docId, Date.now() + 6500);
+                            if (!isRefundedOrCanceledOrder(data)) {
+                                liveEvents.push({ type: isPaidNow ? 'paid' : 'new', order: data });
+                            }
+                        } else if (change.type === 'modified') {
+                            _liveHighlightedOrderIds.set(docId, Date.now() + 6500);
+                            if (!wasPaid && isPaidNow && !isRefundedOrCanceledOrder(data)) {
+                                liveEvents.push({ type: 'paid', order: data });
+                            }
+                        }
+                        _orderPaymentStateMap.set(docId, isPaidNow);
+                    });
+                }
+
                 ordersData = [];
                 snapshot.forEach(doc => {
                     const data = doc.data();
                     data.docId = doc.id;
                     ordersData.push(data);
+                    if (!_ordersInitialSnapshotDone) {
+                        _orderPaymentStateMap.set(doc.id, isOrderPaidConfirmed(data));
+                    }
                 });
+                _ordersInitialSnapshotDone = true;
+
                 ordersData.sort((a, b) => parseAnyTimestampMs(b.createdAt) - parseAnyTimestampMs(a.createdAt));
                 updateLiveSyncClock();
                 syncHistoricalAndLiveGA4(ordersData);
-                renderOrders(ordersData);
-                renderCustodia(ordersData);
+                updateQuickFilterCounts(ordersData);
+                filterOrders();
+                filterCustodia();
                 updateOrderMetrics(ordersData);
                 updateLiveOpsMap();
                 checkLiveOperationalAlerts(ordersData);
+
+                if (liveEvents.length > 0) {
+                    const paidEvt = liveEvents.find(e => e.type === 'paid');
+                    const evt = paidEvt || liveEvents[0];
+                    const amt = parseFloat(evt.order.amount || 0).toFixed(2).replace('.', ',');
+                    const cat = evt.order.category || 'Serviço';
+                    if (evt.type === 'paid') {
+                        const via = isCardPaymentOrder(evt.order) ? 'Cartão Stripe (D+33)' : (isProSubscriptionOrder(evt.order) ? 'PIX PRO Itaú' : 'PIX Itaú');
+                        playOpsAlertTone('payment');
+                        showToast(`💚 Pagamento confirmado ao vivo (${via}): ${cat} — R$ ${amt}`);
+                    } else {
+                        playOpsAlertTone('order');
+                        showToast(`🔔 Novo pedido ao vivo: ${cat} — R$ ${amt}`);
+                    }
+                }
             }, async err => {
                 console.warn('Erro ao escutar solicitacoes_servico, reconectando auth:', err);
                 await ensureMasterAuth();
@@ -2625,9 +2930,10 @@
                 const orderAmountNum = parseFloat(o.amount || 0);
                 const orderProviderNet = computeServiceProviderNet(o);
                 const orderPlatformFee = Math.max(0, orderAmountNum - orderProviderNet);
+                const rowFlashClass = isRowLiveHighlighted(o.docId) ? ' class="live-row-highlight"' : '';
 
                 return `
-                    <tr>
+                    <tr${rowFlashClass} data-order-id="${escapeHtml(o.docId || '')}">
                         <td>
                             <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${escapeHtml((o.id || o.docId || '').substring(0, 8))}</strong>
                             <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(dateStr)}</div>
@@ -2681,14 +2987,21 @@
         }
 
         function filterOrders() {
-            const q = document.getElementById('orderSearch').value.toLowerCase();
-            const filtered = ordersData.filter(o => 
-                (o.id || '').toLowerCase().includes(q) ||
-                (o.category || '').toLowerCase().includes(q) ||
-                (o.professionalName || '').toLowerCase().includes(q) ||
-                (o.clientName || '').toLowerCase().includes(q) ||
-                (o.clientEmail || '').toLowerCase().includes(q)
-            );
+            const q = (document.getElementById('orderSearch')?.value || '').toLowerCase().trim();
+            const filtered = (ordersData || []).filter(o => {
+                if (!matchesQuickFilter(o, _activeOrderQuickFilter)) return false;
+                if (!q) return true;
+                return (
+                    (o.id || '').toLowerCase().includes(q) ||
+                    (o.docId || '').toLowerCase().includes(q) ||
+                    getOrderPixTxid(o).toLowerCase().includes(q) ||
+                    (o.status || '').toLowerCase().includes(q) ||
+                    (o.category || '').toLowerCase().includes(q) ||
+                    (o.professionalName || '').toLowerCase().includes(q) ||
+                    (o.clientName || '').toLowerCase().includes(q) ||
+                    (o.clientEmail || '').toLowerCase().includes(q)
+                );
+            });
             renderOrders(filtered);
         }
 
@@ -3046,8 +3359,8 @@
                 renderCredenciais(usersData);
                 renderHomologacoes();
                 if (ordersData && ordersData.length > 0) {
-                    renderOrders(ordersData);
-                    renderCustodia(ordersData);
+                    filterOrders();
+                    filterCustodia();
                 }
                 updateLiveOpsMap();
             }, async err => {
@@ -3691,7 +4004,7 @@
                     severity: 'INFO',
                     category: 'AUDITORIA_CREDENCIAL',
                     message: `Tech Lead Roberta ${setVerified ? 'aprovou o Selo de Formação Verificada' : 'revogou o Selo de Formação'} para o UID: ${uid}`,
-                    userEmail: 'torre.master@appmaonaroda.com.br',
+                    userEmail: (firebase.auth().currentUser && firebase.auth().currentUser.email) || 'startup.impetus@gmail.com',
                     timestamp: nowIso
                 });
 
@@ -3795,6 +4108,7 @@
         }
 
         let excludedCatalogIds = [];
+        let _unsubExcludedCatalog = null;
 
         async function loadExcludedCatalog() {
             try {
@@ -3805,14 +4119,21 @@
             } catch(_) {}
 
             try {
-                const doc = await db.collection('configuracoes_sistema').doc('catalogo_excluidos').get();
-                if (doc.exists) {
-                    const remote = doc.data().ids || [];
-                    excludedCatalogIds = Array.from(new Set([...excludedCatalogIds, ...remote]));
-                    try {
-                        localStorage.setItem('mnr_catalog_excluded', JSON.stringify(excludedCatalogIds));
-                    } catch(_) {}
+                if (_unsubExcludedCatalog) {
+                    try { _unsubExcludedCatalog(); } catch(_) {}
                 }
+                _unsubExcludedCatalog = db.collection('configuracoes_sistema').doc('catalogo_excluidos').onSnapshot(doc => {
+                    if (doc && doc.exists) {
+                        const remote = doc.data().ids || [];
+                        excludedCatalogIds = Array.from(new Set([...excludedCatalogIds, ...remote]));
+                        try {
+                            localStorage.setItem('mnr_catalog_excluded', JSON.stringify(excludedCatalogIds));
+                        } catch(_) {}
+                        if (typeof currentProvView !== 'undefined' && currentProvView === 'catalogo' && typeof renderProviders === 'function') {
+                            renderProviders();
+                        }
+                    }
+                }, () => {});
             } catch(e) {}
         }
 
@@ -4728,8 +5049,9 @@
                     actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: var(--amber);">Aguardando</span> ${btnExcluir}</div>`;
                 }
 
+                const custRowFlashClass = isRowLiveHighlighted(o.docId) ? ' class="live-row-highlight"' : '';
                 return `
-                    <tr>
+                    <tr${custRowFlashClass} data-order-id="${escapeHtml(o.docId || '')}">
                         <td style="min-width: 112px;">
                             <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${escapeHtml((o.id || o.docId || '').substring(0, 10))}</strong>
                             <div style="font-size: 10px; color: var(--text-muted);">${escapeHtml(dataStr)}</div>
@@ -4766,19 +5088,20 @@
         }
 
         function filterCustodia() {
-            const term = (document.getElementById('custodiaSearch').value || '').toLowerCase().trim();
-            if (!term) {
-                renderCustodia(ordersData);
-                return;
-            }
-            const filtered = ordersData.filter(o => 
-                (o.id && o.id.toLowerCase().includes(term)) ||
-                (o.docId && o.docId.toLowerCase().includes(term)) ||
-                (o.professionalName && o.professionalName.toLowerCase().includes(term)) ||
-                (o.clientName && o.clientName.toLowerCase().includes(term)) ||
-                (o.clientEmail && o.clientEmail.toLowerCase().includes(term)) ||
-                (o.category && o.category.toLowerCase().includes(term))
-            );
+            const term = (document.getElementById('custodiaSearch')?.value || '').toLowerCase().trim();
+            const filtered = (ordersData || []).filter(o => {
+                if (!matchesQuickFilter(o, _activeOrderQuickFilter)) return false;
+                if (!term) return true;
+                return (
+                    (o.id && o.id.toLowerCase().includes(term)) ||
+                    (o.docId && o.docId.toLowerCase().includes(term)) ||
+                    getOrderPixTxid(o).toLowerCase().includes(term) ||
+                    (o.professionalName && o.professionalName.toLowerCase().includes(term)) ||
+                    (o.clientName && o.clientName.toLowerCase().includes(term)) ||
+                    (o.clientEmail && o.clientEmail.toLowerCase().includes(term)) ||
+                    (o.category && o.category.toLowerCase().includes(term))
+                );
+            });
             renderCustodia(filtered);
         }
 
@@ -5186,11 +5509,21 @@
 
         function toggleOpsAlertSound() {
             window._opsAlertSoundEnabled = !window._opsAlertSoundEnabled;
+            const on = window._opsAlertSoundEnabled;
             const btn = document.getElementById('btnToggleOpsSound');
             if (btn) {
-                btn.textContent = window._opsAlertSoundEnabled ? '🔊 Som: ATIVADO' : '🔇 Som: MUDO';
-                btn.style.borderColor = window._opsAlertSoundEnabled ? 'var(--cyan)' : 'var(--border)';
-                btn.style.color = window._opsAlertSoundEnabled ? 'var(--cyan)' : 'var(--text-muted)';
+                btn.textContent = on ? '🔊 Som: ATIVADO' : '🔇 Som: MUDO';
+                btn.style.borderColor = on ? 'var(--cyan)' : 'var(--border)';
+                btn.style.color = on ? 'var(--cyan)' : 'var(--text-muted)';
+            }
+            const topBtn = document.getElementById('btnTopbarSoundToggle');
+            if (topBtn) {
+                topBtn.innerHTML = on ? '<span>🔊 Som: ON</span>' : '<span>🔇 Som: OFF</span>';
+                topBtn.style.borderColor = on ? 'var(--cyan)' : 'var(--border)';
+                topBtn.style.color = on ? 'var(--cyan)' : 'var(--text-muted)';
+            }
+            if (typeof showToast === 'function') {
+                showToast(on ? '🔊 Alertas sonoros ativados para novos pedidos e pagamentos.' : '🔇 Alertas sonoros silenciados.');
             }
         }
 
@@ -5201,7 +5534,9 @@
                 if (!Ctx) return;
                 const ctx = new Ctx();
                 const now = ctx.currentTime;
-                const freqs = kind === 'sla' ? [880, 660, 880] : [587.33, 880];
+                const freqs = kind === 'sla'
+                    ? [880, 660, 880]
+                    : (kind === 'payment' ? [523.25, 659.25, 783.99] : [587.33, 880]);
                 freqs.forEach((f, idx) => {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
