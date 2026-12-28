@@ -1251,10 +1251,10 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                     <span>Reconectar</span>
                 </button>
-                <a href="https://appmaonaroda.com.br/app/" target="_blank" class="btn-action" style="color: var(--pink); border-color: rgba(255, 46, 147, 0.3);">
+                <a href="https://appmaonaroda.com.br/app/" target="_blank" rel="noopener noreferrer" class="btn-action" style="color: var(--pink); border-color: rgba(255, 46, 147, 0.3);">
                     <span>📱 Web App</span>
                 </a>
-                <a href="https://appmaonaroda.com.br" target="_blank" class="btn-action">
+                <a href="https://appmaonaroda.com.br" target="_blank" rel="noopener noreferrer" class="btn-action">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                     <span>Landing</span>
                 </a>
@@ -3020,6 +3020,25 @@
             renderOrders(filtered);
         }
 
+        function safeHrefUrl(raw) {
+            const s = String(raw || '').trim();
+            return /^(https?:\/\/|mailto:)/i.test(s) ? escapeHtml(s) : '#';
+        }
+
+        async function registrarAuditoriaMaster(category, message) {
+            try {
+                const adminEmail = (firebase.auth().currentUser && firebase.auth().currentUser.email) || '';
+                await db.collection('logs_sistema').add({
+                    severity: 'INFO',
+                    category: String(category || 'AUDITORIA_MASTER').substring(0, 64),
+                    message: String(message || '').substring(0, 300),
+                    userEmail: adminEmail,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    platform: 'Torre Master'
+                });
+            } catch (_) {}
+        }
+
         async function confirmarPixItau(docId) {
             const order = (ordersData || []).find(o => o.docId === docId || o.id === docId) || {};
             const valorCompra = parseFloat(order.amount || 0);
@@ -3059,6 +3078,7 @@
                         }, { merge: true }).catch(() => {});
                     }
                     showToast('✅ PIX PRO confirmado! Plano PRO ativado por 30 dias.');
+                    await registrarAuditoriaMaster('CONFIRMACAO_PIX_PRO', `PIX PRO confirmado para chamado #${docId} (R$ ${valorCompra.toFixed(2)})`);
                 } else {
                     await db.collection('solicitacoes_servico').doc(docId).update({
                         status: 'pendente_aceite',
@@ -3067,6 +3087,7 @@
                         paymentStatus: 'pago_pix_itau'
                     });
                     showToast('✅ PIX confirmado na conta Itaú! Chamado em Custódia e liberado para o prestador.');
+                    await registrarAuditoriaMaster('CONFIRMACAO_PIX', `PIX confirmado para chamado #${docId} (R$ ${valorCompra.toFixed(2)})`);
                 }
             } catch (err) {
                 alert('Erro ao confirmar PIX: ' + err.message);
@@ -3090,6 +3111,7 @@
                     is_pro: makePro
                 }, { merge: true }).catch(() => {});
                 showToast(`✅ Plano PRO ${makePro ? 'ativado por 30 dias' : 'revogado'} com sucesso!`);
+                await registrarAuditoriaMaster('AUDITORIA_PRO', `Plano PRO ${makePro ? 'ativado (30d)' : 'revogado'} para UID ${uid}`);
             } catch(e) {
                 alert('Erro ao alterar status PRO: ' + e.message);
             }
@@ -3104,6 +3126,7 @@
                 await ensureMasterAuth();
                 await db.collection('users').doc(uid).delete();
                 try { await db.collection('prestadores').doc(uid).delete(); } catch(_) {}
+                await registrarAuditoriaMaster('EXCLUSAO_USUARIO', `Cadastro removido para UID ${uid}`);
                 showToast('🗑️ Usuário removido com sucesso!');
             } catch(e) {
                 alert('Erro ao excluir usuário: ' + e.message);
@@ -3302,6 +3325,7 @@
                     });
                 }
                 showToast('✅ Chamado concluído e custódia liberada!');
+                await registrarAuditoriaMaster('CONCLUSAO_MANUAL', `Conclusão forçada do chamado #${docId} (R$ ${valorCompra.toFixed(2)})`);
             } catch(e) {
                 alert('Erro ao atualizar: ' + e.message);
             }
@@ -3334,6 +3358,7 @@
                 try {
                     await db.collection('orders').doc(docId).delete();
                 } catch(_) {}
+                await registrarAuditoriaMaster('EXCLUSAO_CHAMADO', `Chamado #${docId} excluído do sistema`);
                 showToast('🗑️ Chamado excluído e reembolso registrado no Analytics!');
             } catch(err) {
                 console.error('Erro ao excluir chamado:', err);
@@ -3440,12 +3465,13 @@
                 const lgpdBadge = u.aceite_termos_lgpd
                     ? '<div style="margin-top: 5px;"><span class="badge badge-green" style="font-size: 10px;">✅ LGPD Aceito</span></div>'
                     : '<div style="margin-top: 5px;"><span class="badge" style="background: rgba(255,183,77,0.15); color: #FFB74D; border: 1px solid #FFB74D; font-size: 10px;">⏳ Pendente LGPD</span></div>';
+                const safeUidToggle = escapeHtml(String(u.uid || u.docId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
                 const proToggleBtn = isPro ? `
                     <div style="margin-top: 5px; display: flex; gap: 4px; flex-wrap: wrap;">
-                        <button onclick="toggleUserPro('${u.uid || u.docId}', ${!isProPlan})" style="background: ${isProPlan ? 'rgba(255,0,128,0.15)' : 'rgba(0,230,118,0.15)'}; color: ${isProPlan ? '#FF0080' : '#00E676'}; border: 1px solid ${isProPlan ? '#FF0080' : '#00E676'}; border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;">
+                        <button onclick="toggleUserPro('${safeUidToggle}', ${!isProPlan})" style="background: ${isProPlan ? 'rgba(255,0,128,0.15)' : 'rgba(0,230,118,0.15)'}; color: ${isProPlan ? '#FF0080' : '#00E676'}; border: 1px solid ${isProPlan ? '#FF0080' : '#00E676'}; border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;">
                             ${isProPlan ? 'Revogar PRO' : '⭐ Ativar PRO 30d'}
                         </button>
-                        <button onclick="toggleUserDiploma('${u.uid || u.docId}', ${!hasDiploma})" style="background: ${hasDiploma ? 'rgba(0,229,255,0.15)' : 'rgba(255,255,255,0.05)'}; color: ${hasDiploma ? '#00E5FF' : '#aaa'}; border: 1px solid ${hasDiploma ? '#00E5FF' : 'rgba(255,255,255,0.2)'}; border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Clique para conceder ou revogar o Selo de Formação Verificada">
+                        <button onclick="toggleUserDiploma('${safeUidToggle}', ${!hasDiploma})" style="background: ${hasDiploma ? 'rgba(0,229,255,0.15)' : 'rgba(255,255,255,0.05)'}; color: ${hasDiploma ? '#00E5FF' : '#aaa'}; border: 1px solid ${hasDiploma ? '#00E5FF' : 'rgba(255,255,255,0.2)'}; border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Clique para conceder ou revogar o Selo de Formação Verificada">
                             ${hasDiploma ? '✕ Revogar Diploma' : '+ Conceder Diploma'}
                         </button>
                     </div>` : '';
@@ -3536,10 +3562,10 @@
                             ${perfilBadge}
                             ${lgpdBadge}
                             ${proToggleBtn}
-                            ${geo ? `<div style="margin-top: 5px;"><a href="${escapeHtml(geo.url)}" target="_blank" style="color: #00E676; font-size: 11px; text-decoration: none; font-weight: 700;">📍 Ver GPS no Mapa</a></div>` : ''}
+                            ${geo ? `<div style="margin-top: 5px;"><a href="${safeHrefUrl(geo.url)}" target="_blank" rel="noopener noreferrer" style="color: #00E676; font-size: 11px; text-decoration: none; font-weight: 700;">📍 Ver GPS no Mapa</a></div>` : ''}
                         </td>
                         <td style="font-family: 'JetBrains Mono'; color: var(--text-secondary);">
-                            ${extractedPhone ? `<a href="https://wa.me/55${extractedPhone.replace(/\D/g, '')}" target="_blank" style="color: var(--green); text-decoration: none; font-weight: 700;">📞 ${escapeHtml(phone)}</a>` : escapeHtml(phone)}
+                            ${extractedPhone ? `<a href="https://wa.me/55${extractedPhone.replace(/\D/g, '')}" target="_blank" rel="noopener noreferrer" style="color: var(--green); text-decoration: none; font-weight: 700;">📞 ${escapeHtml(phone)}</a>` : escapeHtml(phone)}
                         </td>
                         <td style="font-size: 11.5px; white-space: nowrap;">
                             ${ultimoAcessoStr ? `<div style="color: #00E676; font-weight: bold; margin-bottom: 2px;" title="Último acesso detectado no app">🟢 Acesso: ${escapeHtml(ultimoAcessoStr)}</div>` : ''}
@@ -4189,6 +4215,7 @@
                 const countCat = document.getElementById('countProsCat');
                 if (countCat) countCat.textContent = providersData.length;
                 renderProviders();
+                await registrarAuditoriaMaster('REMOCAO_CATALOGO', `Item removido do catálogo estático (ID ${String(id || '').substring(0, 64)})`);
                 showToast(`✅ "${name}" removido com sucesso do catálogo!`);
             } catch(err) {
                 console.error(err);
@@ -4286,7 +4313,7 @@
                                 <div style="margin-top: 10px; font-size: 11px; color: var(--text-muted); word-break: break-all;">✉️ ${escapeHtml(email) || 'Sem e-mail'}</div>
                                 <div class="prov-phone" style="margin-top: 3px;">
                                     ${extractedPhone
-                                        ? `<a href="https://wa.me/${whatsappClean}" target="_blank" style="color: var(--green); text-decoration: none; font-weight: 700; font-size: 12px;">📞 WhatsApp: ${escapeHtml(phone)}</a>`
+                                        ? `<a href="https://wa.me/${whatsappClean}" target="_blank" rel="noopener noreferrer" style="color: var(--green); text-decoration: none; font-weight: 700; font-size: 12px;">📞 WhatsApp: ${escapeHtml(phone)}</a>`
                                         : `<span style="color: var(--text-muted); font-size: 12px;">📞 ${escapeHtml(phone)}</span>`
                                     }
                                 </div>
@@ -4294,7 +4321,7 @@
                                 <div style="margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
                                     ${isDevAccount ? '<span class="badge badge-amber" style="font-size: 10px;">🧪 CONTA DE TESTE</span>' : '<span class="badge badge-green" style="font-size: 10px;">✅ PRESTADOR REAL</span>'}
                                     ${docNum ? `<span class="badge badge-cyan" style="font-size: 10px;">📄 ${escapeHtml(tipoDoc)}: ${escapeHtml(docNum)}</span>` : '<span class="badge" style="background: rgba(255,255,255,0.08); color: #888; font-size: 10px;">Sem doc</span>'}
-                                    ${geo ? `<a href="${escapeHtml(geo.url)}" target="_blank" class="badge badge-green" style="font-size: 10px; text-decoration: none;">📍 Ver GPS no Mapa (${escapeHtml(geo.label)})</a>` : ''}
+                                    ${geo ? `<a href="${safeHrefUrl(geo.url)}" target="_blank" rel="noopener noreferrer" class="badge badge-green" style="font-size: 10px; text-decoration: none;">📍 Ver GPS no Mapa (${escapeHtml(geo.label)})</a>` : ''}
                                 </div>
                                 ${dataCadStr ? `<div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">📅 Cadastro: ${escapeHtml(dataCadStr)}</div>` : ''}
                             </div>
@@ -4332,7 +4359,7 @@
                                         <div class="prov-role" title="${escapeHtml(role)}">🛠️ ${escapeHtml(role)}</div>
                                         <div class="prov-location">📍 ${locStr}</div>
                                         <div class="prov-phone" style="margin-top: 4px;">
-                                            <a href="https://wa.me/${whatsappClean}" target="_blank" style="color: var(--green); text-decoration: none; font-size: 12px; font-weight: 600;">
+                                            <a href="https://wa.me/${whatsappClean}" target="_blank" rel="noopener noreferrer" style="color: var(--green); text-decoration: none; font-size: 12px; font-weight: 600;">
                                                 📞 ${escapeHtml(phone)}
                                             </a>
                                         </div>
@@ -4400,6 +4427,7 @@
                 const u = usersData.find(x => x.docId === docId || x.uid === docId);
                 if (u) u.valor_base = novoPreco;
                 renderProviders();
+                await registrarAuditoriaMaster('EDICAO_PRECO_PRESTADOR', `Valor base atualizado para R$ ${novoPreco.toFixed(2)} (UID ${docId})`);
                 showToast(`✅ Preço de "${name}" atualizado para R$ ${novoPreco.toFixed(2).replace('.', ',')} com sucesso!`);
             } catch(err) {
                 console.error(err);
@@ -4426,6 +4454,7 @@
                     const snap = await db.collection('prestadores').where('uid', '==', docId).get();
                     snap.forEach(d => d.ref.delete());
                 } catch(_) {}
+                await registrarAuditoriaMaster('EXCLUSAO_PRESTADOR', `Prestador removido do sistema (UID ${docId})`);
                 showToast(`✅ Prestador "${name}" excluído com sucesso do Firestore e do aplicativo!`);
             } catch(err) {
                 console.error('Erro ao excluir prestador:', err);
@@ -4760,10 +4789,10 @@
 
             document.getElementById('supportOrderDetails').innerHTML = `
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
-                    <div><strong>Cliente:</strong> ${clientName} <br><span style="color:var(--cyan); font-family:'JetBrains Mono'; font-size:11px;">${clientEmail}</span></div>
-                    <div><strong>Prestador:</strong> ${order.professionalName || 'Não atribuído'}</div>
+                    <div><strong>Cliente:</strong> ${escapeHtml(clientName)} <br><span style="color:var(--cyan); font-family:'JetBrains Mono'; font-size:11px;">${escapeHtml(clientEmail)}</span></div>
+                    <div><strong>Prestador:</strong> ${escapeHtml(order.professionalName || 'Não atribuído')}</div>
                     <div><strong>Valor em Custódia:</strong> <span style="color:var(--green); font-weight:700;">R$ ${amount}</span></div>
-                    <div><strong>Status:</strong> <span class="badge badge-cyan">${order.status || 'Pendente'}</span></div>
+                    <div><strong>Status:</strong> <span class="badge badge-cyan">${escapeHtml(order.status || 'Pendente')}</span></div>
                 </div>
             `;
 
