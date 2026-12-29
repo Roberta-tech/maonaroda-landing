@@ -29,26 +29,28 @@
 
     <style>
         :root {
-            --bg-base: #07090E;
-            --bg-surface: #0E131F;
-            --bg-card: #141A29;
-            --bg-card-hover: #1A2236;
-            --border: rgba(255, 255, 255, 0.08);
-            --border-focus: rgba(0, 229, 255, 0.4);
+            --bg-base: #F4F6F9;
+            --bg-surface: #FFFFFF;
+            --bg-card: #FFFFFF;
+            --bg-card-hover: #F8FAFC;
+            --border: #E2E8F0;
+            --border-color: #CBD5E1;
+            --border-focus: #0284C7;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
             
-            --cyan: #00E5FF;
-            --cyan-glow: rgba(0, 229, 255, 0.25);
-            --pink: #FF2E93;
-            --pink-glow: rgba(255, 46, 147, 0.25);
-            --green: #00E676;
-            --green-glow: rgba(0, 230, 118, 0.25);
-            --amber: #FFB300;
-            --amber-glow: rgba(255, 179, 0, 0.25);
-            --red: #FF3D71;
-            --red-glow: rgba(255, 61, 113, 0.25);
+            --cyan: #0284C7;
+            --cyan-glow: rgba(2, 132, 199, 0.18);
+            --pink: #DB2777;
+            --pink-glow: rgba(219, 39, 119, 0.16);
+            --green: #166534;
+            --green-glow: rgba(22, 101, 52, 0.16);
+            --amber: #92400E;
+            --amber-glow: rgba(146, 64, 14, 0.16);
+            --red: #991B1B;
+            --red-glow: rgba(153, 27, 27, 0.16);
             
-            --text-primary: #FFFFFF;
-            --text-secondary: #94A3B8;
+            --text-primary: #0F172A;
+            --text-secondary: #475569;
             --text-muted: #64748B;
         }
 
@@ -74,6 +76,36 @@
             user-select: text;
         }
 
+        input::placeholder, textarea::placeholder {
+            color: var(--text-muted);
+            opacity: 1;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: var(--border-focus) !important;
+            box-shadow: 0 0 0 3px var(--cyan-glow);
+        }
+
+        button:disabled, input:disabled, select:disabled, textarea:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
         @media print {
             html, body {
                 display: none !important;
@@ -85,13 +117,13 @@
         #lockScreen {
             position: fixed;
             inset: 0;
-            background: radial-gradient(circle at 50% 30%, #151D30 0%, #07090E 80%);
+            background: radial-gradient(circle at 50% 25%, #FFFFFF 0%, #F4F6F9 75%);
             z-index: 99999;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 20px;
-            backdrop-filter: blur(20px);
+            backdrop-filter: blur(12px);
         }
 
         .lock-card {
@@ -102,7 +134,7 @@
             width: 100%;
             max-width: 420px;
             text-align: center;
-            box-shadow: 0 25px 60px rgba(0,0,0,0.8), 0 0 40px var(--cyan-glow);
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1), var(--shadow-sm);
         }
 
         .lock-logo {
@@ -110,11 +142,11 @@
             height: 72px;
             border-radius: 18px;
             margin: 0 auto 20px;
-            background: linear-gradient(135deg, var(--cyan), var(--pink));
+            background: linear-gradient(135deg, #0284C7, #DB2777);
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 10px 25px var(--cyan-glow);
+            box-shadow: 0 8px 20px var(--cyan-glow);
         }
 
         .lock-logo img {
@@ -147,8 +179,8 @@
         .pin-digit {
             width: 52px;
             height: 60px;
-            background: var(--bg-surface);
-            border: 2px solid var(--border);
+            background: #F8FAFC;
+            border: 2px solid var(--border-color);
             border-radius: 12px;
             color: var(--cyan);
             font-size: 26px;
@@ -161,22 +193,23 @@
 
         .pin-digit:focus {
             border-color: var(--cyan);
-            box-shadow: 0 0 16px var(--cyan-glow);
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px var(--cyan-glow);
             transform: translateY(-2px);
         }
 
         .btn-unlock {
             width: 100%;
             padding: 14px;
-            background: linear-gradient(135deg, var(--cyan), #0091EA);
+            background: linear-gradient(135deg, #0284C7, #0369A1);
             border: none;
             border-radius: 12px;
-            color: #07090E;
+            color: #FFFFFF;
             font-size: 15px;
             font-weight: 700;
             cursor: pointer;
             transition: all 0.2s;
-            box-shadow: 0 8px 20px var(--cyan-glow);
+            box-shadow: 0 4px 14px var(--cyan-glow);
         }
 
         .btn-unlock:hover {
@@ -218,6 +251,8 @@
             width: 40px;
             height: 40px;
             border-radius: 10px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
         }
 
         .sidebar-brand h1 {
@@ -258,15 +293,15 @@
         }
 
         .nav-item:hover {
-            background: var(--bg-card);
+            background: #F1F5F9;
             color: var(--text-primary);
         }
 
         .nav-item.active {
-            background: var(--bg-card);
-            color: var(--cyan);
-            border-color: rgba(0, 229, 255, 0.2);
-            box-shadow: 0 4px 15px rgba(0, 229, 255, 0.08);
+            background: #E0F2FE;
+            color: #0369A1;
+            border-color: #BAE6FD;
+            box-shadow: var(--shadow-sm);
         }
 
         .nav-item svg {
@@ -277,8 +312,8 @@
 
         .nav-badge {
             margin-left: auto;
-            background: rgba(0, 229, 255, 0.15);
-            color: var(--cyan);
+            background: #DBEAFE;
+            color: #1E40AF;
             font-size: 11px;
             padding: 2px 8px;
             border-radius: 10px;
@@ -310,7 +345,7 @@
             justify-content: center;
             font-size: 12px;
             font-weight: 800;
-            color: #07090E;
+            color: #FFFFFF;
         }
 
         .techlead-name {
@@ -335,7 +370,7 @@
 
         .btn-lock:hover {
             color: var(--red);
-            background: rgba(255, 61, 113, 0.1);
+            background: #FEE2E2;
         }
 
         /* Main Content Area */
@@ -359,8 +394,9 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: rgba(14, 19, 31, 0.6);
+            background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(12px);
+            box-shadow: var(--shadow-sm);
             position: sticky;
             top: 0;
             z-index: 90;
@@ -382,20 +418,20 @@
             align-items: center;
             gap: 6px;
             padding: 4px 10px;
-            background: rgba(0, 230, 118, 0.12);
-            border: 1px solid rgba(0, 230, 118, 0.3);
+            background: #DCFCE7;
+            border: 1px solid #86EFAC;
             border-radius: 20px;
             font-size: 11px;
             font-weight: 700;
-            color: var(--green);
+            color: #166534;
         }
 
         .status-dot {
             width: 8px;
             height: 8px;
-            background: var(--green);
+            background: #16A34A;
             border-radius: 50%;
-            box-shadow: 0 0 10px var(--green);
+            box-shadow: 0 0 8px rgba(22, 163, 74, 0.45);
             animation: pulseDot 2s infinite;
         }
 
@@ -421,13 +457,15 @@
             cursor: pointer;
             transition: all 0.2s;
             background: var(--bg-card);
-            border: 1px solid var(--border);
+            border: 1px solid var(--border-color);
             color: var(--text-primary);
+            box-shadow: var(--shadow-sm);
         }
 
         .btn-action:hover {
             border-color: var(--cyan);
             color: var(--cyan);
+            background: #F0F9FF;
             transform: translateY(-1px);
         }
 
@@ -469,12 +507,13 @@
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             cursor: pointer;
             user-select: none;
+            box-shadow: var(--shadow-sm);
         }
 
         .metric-card:hover {
-            border-color: var(--card-accent, rgba(0, 229, 255, 0.5));
+            border-color: var(--card-accent, var(--cyan));
             transform: translateY(-3px);
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
         }
 
         .metric-card::before {
@@ -506,7 +545,7 @@
             width: 32px;
             height: 32px;
             border-radius: 8px;
-            background: rgba(255, 255, 255, 0.05);
+            background: #F1F5F9;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -536,6 +575,7 @@
             border-radius: 16px;
             overflow: hidden;
             margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
         }
 
         .panel-header {
@@ -564,8 +604,8 @@
         .search-input {
             width: 100%;
             padding: 9px 14px 9px 38px;
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
+            background: #F8FAFC;
+            border: 1px solid var(--border-color);
             border-radius: 10px;
             color: var(--text-primary);
             font-size: 13px;
@@ -575,7 +615,8 @@
 
         .search-input:focus {
             border-color: var(--cyan);
-            box-shadow: 0 0 12px var(--cyan-glow);
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px var(--cyan-glow);
         }
 
         .search-icon {
@@ -603,7 +644,7 @@
         }
 
         th {
-            background: var(--bg-surface);
+            background: #F8FAFC;
             padding: 12px 12px;
             font-weight: 700;
             color: var(--text-secondary);
@@ -634,10 +675,10 @@
             width: 100%;
             max-width: 220px;
             padding: 8px 12px;
-            background: #0A0D14;
-            border: 1px solid var(--border);
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
             border-radius: 8px;
-            color: var(--green);
+            color: #166534;
             font-family: 'JetBrains Mono', monospace;
             font-size: 13px;
             font-weight: 700;
@@ -647,18 +688,18 @@
 
         .edit-price-input:focus {
             border-color: var(--cyan);
-            box-shadow: 0 0 10px var(--cyan-glow);
-            background: #0E131F;
+            box-shadow: 0 0 0 3px var(--cyan-glow);
+            background: #FFFFFF;
         }
 
         .edit-obs-input {
             width: 100%;
             min-width: 180px;
             padding: 8px 12px;
-            background: #0A0D14;
-            border: 1px solid var(--border);
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
             border-radius: 8px;
-            color: var(--text-secondary);
+            color: var(--text-primary);
             font-size: 12px;
             outline: none;
             transition: all 0.2s;
@@ -666,8 +707,8 @@
 
         .edit-obs-input:focus {
             border-color: var(--cyan);
-            color: #FFF;
-            background: #0E131F;
+            color: var(--text-primary);
+            background: #FFFFFF;
         }
 
         /* Status Badges */
@@ -684,45 +725,45 @@
         }
 
         .badge-cyan {
-            background: rgba(0, 229, 255, 0.12);
-            color: var(--cyan);
-            border: 1px solid rgba(0, 229, 255, 0.3);
+            background: #DBEAFE;
+            color: #1E40AF;
+            border: 1px solid #93C5FD;
         }
 
         .badge-pink {
-            background: rgba(255, 46, 147, 0.12);
-            color: var(--pink);
-            border: 1px solid rgba(255, 46, 147, 0.3);
+            background: #FCE7F3;
+            color: #9D174D;
+            border: 1px solid #F9A8D4;
         }
 
         .badge-green {
-            background: rgba(0, 230, 118, 0.12);
-            color: var(--green);
-            border: 1px solid rgba(0, 230, 118, 0.3);
+            background: #DCFCE7;
+            color: #166534;
+            border: 1px solid #86EFAC;
         }
 
         .badge-amber {
-            background: rgba(255, 179, 0, 0.12);
-            color: var(--amber);
-            border: 1px solid rgba(255, 179, 0, 0.3);
+            background: #FEF3C7;
+            color: #92400E;
+            border: 1px solid #FCD34D;
         }
 
         .badge-red {
-            background: rgba(255, 61, 113, 0.12);
-            color: var(--red);
-            border: 1px solid rgba(255, 61, 113, 0.3);
+            background: #FEE2E2;
+            color: #991B1B;
+            border: 1px solid #FCA5A5;
         }
 
         /* Log Terminal View */
         .log-terminal {
-            background: #05070B;
+            background: #F8FAFC;
             border-radius: 12px;
             padding: 16px;
             font-family: 'JetBrains Mono', monospace;
             font-size: 12px;
             max-height: 520px;
             overflow-y: auto;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
         }
 
         .log-entry {
@@ -736,7 +777,7 @@
         }
 
         .log-entry:hover {
-            background: rgba(255, 255, 255, 0.04);
+            background: #F1F5F9;
         }
 
         .log-time {
@@ -752,13 +793,13 @@
             flex-shrink: 0;
         }
 
-        .log-sev-info { background: rgba(0, 229, 255, 0.15); color: var(--cyan); }
-        .log-sev-warn { background: rgba(255, 179, 0, 0.15); color: var(--amber); }
-        .log-sev-err { background: rgba(255, 61, 113, 0.2); color: var(--red); }
-        .log-sev-crit { background: #FF1744; color: #FFF; font-weight: 900; }
+        .log-sev-info { background: #DBEAFE; color: #1E40AF; }
+        .log-sev-warn { background: #FEF3C7; color: #92400E; }
+        .log-sev-err { background: #FEE2E2; color: #991B1B; }
+        .log-sev-crit { background: #DC2626; color: #FFFFFF; font-weight: 900; }
 
         .log-cat {
-            color: #C084FC;
+            color: #6D28D9;
             font-weight: 600;
             flex-shrink: 0;
         }
@@ -778,25 +819,27 @@
         }
 
         .prov-card {
-            background: var(--bg-surface);
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 14px;
             padding: 16px;
             display: flex;
             gap: 14px;
             transition: all 0.2s;
+            box-shadow: var(--shadow-sm);
         }
 
         .prov-card:hover {
             border-color: var(--cyan);
             transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
         }
 
         .prov-avatar {
             width: 48px;
             height: 48px;
             border-radius: 12px;
-            background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(255, 46, 147, 0.2));
+            background: linear-gradient(135deg, #E0F2FE, #FCE7F3);
             border: 1px solid var(--border);
             display: flex;
             align-items: center;
@@ -859,7 +902,7 @@
             color: #FFF;
             overflow: hidden;
             flex-shrink: 0;
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            border: 1px solid var(--border);
         }
 
         .user-avatar img {
@@ -891,8 +934,9 @@
             bottom: 24px;
             right: 24px;
             background: var(--bg-card);
+            color: var(--text-primary);
             border: 1px solid var(--cyan);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 20px var(--cyan-glow);
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
             padding: 14px 20px;
             border-radius: 12px;
             font-size: 13px;
@@ -912,16 +956,18 @@
             margin-bottom: 18px;
             padding: 14px 18px;
             border-radius: 14px;
-            background: linear-gradient(90deg, rgba(255, 46, 147, 0.18), rgba(0, 229, 255, 0.14));
-            border: 1px solid var(--pink);
-            box-shadow: 0 8px 24px rgba(255, 46, 147, 0.25);
+            background: linear-gradient(90deg, #FCE7F3, #E0F2FE);
+            border: 1px solid #F472B6;
+            color: var(--text-primary);
+            box-shadow: 0 4px 14px rgba(219, 39, 119, 0.12);
             font-size: 13px;
             font-weight: 700;
         }
         .ops-alert-banner.sla-danger {
-            background: linear-gradient(90deg, rgba(255, 61, 113, 0.28), rgba(255, 179, 0, 0.16));
-            border-color: var(--red);
-            box-shadow: 0 8px 26px rgba(255, 61, 113, 0.35);
+            background: linear-gradient(90deg, #FEE2E2, #FEF3C7);
+            border-color: #F87171;
+            color: #991B1B;
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.14);
         }
         .live-map-wrap {
             position: relative;
@@ -929,16 +975,16 @@
             height: 360px;
             border-radius: 14px;
             overflow: hidden;
-            border: 1px solid var(--border-focus);
-            background: #090D16;
+            border: 1px solid var(--border);
+            background: #E2E8F0;
         }
         #liveOpsMap {
             width: 100%;
             height: 100%;
-            background: #090D16;
+            background: #E2E8F0;
         }
         #liveOpsMap .leaflet-tile-pane {
-            filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
+            filter: none;
         }
         .live-map-empty {
             position: absolute;
@@ -947,8 +993,9 @@
             right: 14px;
             z-index: 500;
             pointer-events: none;
-            background: rgba(14, 19, 31, 0.88);
-            border: 1px solid rgba(0, 229, 255, 0.35);
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
             border-radius: 10px;
             padding: 10px 14px;
             font-size: 12px;
@@ -989,7 +1036,7 @@
             flex-wrap: wrap;
             padding: 12px 24px;
             border-bottom: 1px solid var(--border);
-            background: rgba(14, 19, 31, 0.55);
+            background: #F8FAFC;
         }
         .quick-filter-chip {
             display: inline-flex;
@@ -1000,8 +1047,8 @@
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
             color: var(--text-secondary);
             transition: all 0.2s ease;
             white-space: nowrap;
@@ -1011,22 +1058,22 @@
             color: var(--cyan);
         }
         .quick-filter-chip.active {
-            background: rgba(0, 229, 255, 0.16);
+            background: #E0F2FE;
             border-color: var(--cyan);
-            color: var(--cyan);
-            box-shadow: 0 0 12px rgba(0, 229, 255, 0.18);
+            color: #0369A1;
+            box-shadow: var(--shadow-sm);
         }
         .quick-filter-chip .qf-count {
             font-family: 'JetBrains Mono', monospace;
             font-size: 10.5px;
             padding: 1px 6px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.08);
+            background: #F1F5F9;
             color: inherit;
         }
         @keyframes liveRowGlow {
-            0% { background-color: rgba(0, 230, 118, 0.28); box-shadow: inset 3px 0 0 #00E676; }
-            45% { background-color: rgba(0, 229, 255, 0.18); box-shadow: inset 3px 0 0 #00E5FF; }
+            0% { background-color: #DCFCE7; box-shadow: inset 3px 0 0 #16A34A; }
+            45% { background-color: #DBEAFE; box-shadow: inset 3px 0 0 #0284C7; }
             100% { background-color: transparent; box-shadow: inset 0 0 0 transparent; }
         }
         tr.live-row-highlight {
@@ -1050,7 +1097,7 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(5, 6, 10, 0.72);
+            background: rgba(15, 23, 42, 0.45);
             z-index: 95;
         }
         .mobile-sidebar-backdrop.open {
@@ -1135,11 +1182,11 @@
             <h2 class="lock-title">Torre de Controle Master</h2>
             <p class="lock-subtitle">Área restrita com autenticação Firebase obrigatória para administradoras verificadas.</p>
 
-            <button class="btn-unlock" style="background: linear-gradient(90deg, #00E5FF, #0091EA); color: #05060A; font-weight: 800; margin-bottom: 14px;" onclick="signInWithGoogle()">🔐 Entrar com Conta Google (Admin)</button>
+            <button class="btn-unlock" style="background: linear-gradient(135deg, #0284C7, #0369A1); color: #FFFFFF; font-weight: 800; margin-bottom: 14px;" onclick="signInWithGoogle()">🔐 Entrar com Conta Google (Admin)</button>
 
-            <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 14px; margin-top: 4px; text-align: left;">
-                <input id="lockAdminEmail" type="email" placeholder="E-mail de administradora" autocomplete="email" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.04); color: #fff; font-size: 13px; margin-bottom: 8px;">
-                <input id="lockAdminPass" type="password" placeholder="Senha Firebase" autocomplete="current-password" onkeydown="if(event.key==='Enter') submitLockScreenEmailLogin();" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.04); color: #fff; font-size: 13px; margin-bottom: 10px;">
+            <div style="border-top: 1px solid #E2E8F0; padding-top: 14px; margin-top: 4px; text-align: left;">
+                <input id="lockAdminEmail" type="email" placeholder="E-mail de administradora" autocomplete="email" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: #F8FAFC; color: var(--text-primary); font-size: 13px; margin-bottom: 8px;">
+                <input id="lockAdminPass" type="password" placeholder="Senha Firebase" autocomplete="current-password" onkeydown="if(event.key==='Enter') submitLockScreenEmailLogin();" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: #F8FAFC; color: var(--text-primary); font-size: 13px; margin-bottom: 10px;">
                 <button class="btn-unlock" onclick="submitLockScreenEmailLogin()">Desbloquear com E-mail e Senha</button>
             </div>
             <div id="lockError" class="lock-error"></div>
@@ -1190,19 +1237,19 @@
             <div class="nav-item" onclick="switchTab('homologacao-lgpd')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                 <span>Homologação & Selo LGPD</span>
-                <span class="nav-badge" id="badgeHomologacao" style="background: rgba(255, 215, 0, 0.2); color: #FFD700; border: 1px solid #FFD700;">0</span>
+                <span class="nav-badge" id="badgeHomologacao" style="background: #FEF3C7; color: #92400E; border: 1px solid #92400E;">0</span>
             </div>
 
             <div class="nav-item" onclick="switchTab('suporte-alertas')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                 <span>Alertas & Auditoria</span>
-                <span class="nav-badge" id="badgeAlertas" style="background: rgba(255, 0, 128, 0.2); color: var(--pink); border: 1px solid var(--pink);">0</span>
+                <span class="nav-badge" id="badgeAlertas" style="background: #FCE7F3; color: var(--pink); border: 1px solid var(--pink);">0</span>
             </div>
 
             <div class="nav-item" onclick="switchTab('credenciais')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                 <span>Auditoria de Diplomas</span>
-                <span class="nav-badge" id="badgeCredenciais" style="background: rgba(0, 229, 255, 0.2); color: var(--cyan); border: 1px solid var(--cyan);">0</span>
+                <span class="nav-badge" id="badgeCredenciais" style="background: #DBEAFE; color: var(--cyan); border: 1px solid var(--cyan);">0</span>
             </div>
 
             <div class="nav-item" onclick="switchTab('precos')">
@@ -1241,7 +1288,7 @@
                 </div>
             </div>
             <div class="topbar-actions">
-                <button type="button" id="topbarSupportBadge" class="btn-action" onclick="switchTab('suporte-alertas')" style="border-color: rgba(255, 0, 128, 0.35); color: var(--text-muted);" title="Abrir alertas de suporte e incidentes ao vivo">
+                <button type="button" id="topbarSupportBadge" class="btn-action" onclick="switchTab('suporte-alertas')" style="border-color: #FCE7F3; color: var(--text-muted);" title="Abrir alertas de suporte e incidentes ao vivo">
                     <span>🚨 Suporte (<span id="topbarSupportCount">0</span>)</span>
                 </button>
                 <button type="button" id="btnTopbarSoundToggle" class="btn-action" onclick="toggleOpsAlertSound()" style="border-color: var(--cyan); color: var(--cyan);" title="Ligar/desligar alerta sonoro de novos pedidos, pagamentos e alertas de suporte">
@@ -1251,7 +1298,7 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                     <span>Reconectar</span>
                 </button>
-                <a href="https://appmaonaroda.com.br/app/" target="_blank" rel="noopener noreferrer" class="btn-action" style="color: var(--pink); border-color: rgba(255, 46, 147, 0.3);">
+                <a href="https://appmaonaroda.com.br/app/" target="_blank" rel="noopener noreferrer" class="btn-action" style="color: var(--pink); border-color: #FCE7F3;">
                     <span>📱 Web App</span>
                 </a>
                 <a href="https://appmaonaroda.com.br" target="_blank" rel="noopener noreferrer" class="btn-action">
@@ -1433,11 +1480,11 @@
                 </div>
 
                 <!-- Central de Disparo de Notificações em Nuvem (FCM) -->
-                <div class="panel-card" style="margin-bottom: 20px; border: 1px solid rgba(0, 229, 255, 0.35); background: linear-gradient(135deg, rgba(0, 229, 255, 0.06) 0%, rgba(20, 26, 41, 0.95) 100%);">
-                    <div class="panel-header" style="border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 12px;">
+                <div class="panel-card" style="margin-bottom: 20px; border: 1px solid #DBEAFE; background: linear-gradient(135deg, #F0F9FF 0%, #FFFFFF 100%);">
+                    <div class="panel-header" style="border-bottom: 1px solid #F1F5F9; padding-bottom: 12px;">
                         <div class="panel-title" style="color: var(--cyan);">
                             <span>🚀 Central de Disparo de Notificações em Nuvem (FCM)</span>
-                            <span class="badge" style="background: rgba(0,230,118,0.15); color: #00E676; border: 1px solid #00E676;">☁️ Padrão Duolingo / Mercado Livre</span>
+                            <span class="badge" style="background: #DCFCE7; color: #166534; border: 1px solid #166534;">☁️ Padrão Duolingo / Mercado Livre</span>
                         </div>
                         <div style="font-size: 12px; color: var(--text-secondary);">
                             Dispara alertas imediatos direto para os celulares via Google Play Services
@@ -1447,15 +1494,15 @@
                         <div style="display: flex; gap: 12px; flex-wrap: wrap;">
                             <div style="flex: 1; min-width: 240px;">
                                 <label style="display: block; font-size: 11px; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; text-transform: uppercase;">Título do Push</label>
-                                <input id="pushTitleInput" type="text" placeholder="Ex: 🔔 Novos chamados disponíveis no Mão na Roda!" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: #fff; font-size: 13px;">
+                                <input id="pushTitleInput" type="text" placeholder="Ex: 🔔 Novos chamados disponíveis no Mão na Roda!" style="width: 100%; background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text-primary); font-size: 13px;">
                             </div>
                             <div style="flex: 2; min-width: 300px;">
                                 <label style="display: block; font-size: 11px; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; text-transform: uppercase;">Mensagem do Banner</label>
-                                <input id="pushBodyInput" type="text" placeholder="Ex: Clientes na sua região estão buscando profissionais agora. Toque para atender!" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: #fff; font-size: 13px;">
+                                <input id="pushBodyInput" type="text" placeholder="Ex: Clientes na sua região estão buscando profissionais agora. Toque para atender!" style="width: 100%; background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text-primary); font-size: 13px;">
                             </div>
                             <div style="width: 200px;">
                                 <label style="display: block; font-size: 11px; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; text-transform: uppercase;">Público-Alvo</label>
-                                <select id="pushAudienceSelect" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: #fff; font-size: 13px;">
+                                <select id="pushAudienceSelect" style="width: 100%; background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text-primary); font-size: 13px;">
                                     <option value="all">🌐 Todos os Usuários</option>
                                     <option value="prestadores">🛠️ Só Prestadores</option>
                                     <option value="clientes">🛍️ Só Clientes</option>
@@ -1464,12 +1511,12 @@
                         </div>
                         <div style="display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 4px;">
                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn-action" style="background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid var(--border); font-size: 11px; padding: 6px 12px; border-radius: 6px;" onclick="fillPushTemplate('reengajamento')">📝 Lembrete de Acesso</button>
-                                <button type="button" class="btn-action" style="background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid var(--border); font-size: 11px; padding: 6px 12px; border-radius: 6px;" onclick="fillPushTemplate('chamados')">💸 Novos Chamados</button>
-                                <button type="button" class="btn-action" style="background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid var(--border); font-size: 11px; padding: 6px 12px; border-radius: 6px;" onclick="fillPushTemplate('humor')">😂 Humor Casa</button>
-                                <button type="button" class="btn-action" style="background: rgba(0, 229, 255, 0.12); color: var(--cyan); border: 1px solid var(--cyan); font-size: 11px; padding: 6px 12px; border-radius: 6px; font-weight: 700;" onclick="fillPushTemplate('atualizacao')">🚀 Nova Versão / Atualizar</button>
+                                <button type="button" class="btn-action" style="background: #F1F5F9; color: var(--text-secondary); border: 1px solid var(--border); font-size: 11px; padding: 6px 12px; border-radius: 6px;" onclick="fillPushTemplate('reengajamento')">📝 Lembrete de Acesso</button>
+                                <button type="button" class="btn-action" style="background: #F1F5F9; color: var(--text-secondary); border: 1px solid var(--border); font-size: 11px; padding: 6px 12px; border-radius: 6px;" onclick="fillPushTemplate('chamados')">💸 Novos Chamados</button>
+                                <button type="button" class="btn-action" style="background: #F1F5F9; color: var(--text-secondary); border: 1px solid var(--border); font-size: 11px; padding: 6px 12px; border-radius: 6px;" onclick="fillPushTemplate('humor')">😂 Humor Casa</button>
+                                <button type="button" class="btn-action" style="background: #DBEAFE; color: var(--cyan); border: 1px solid var(--cyan); font-size: 11px; padding: 6px 12px; border-radius: 6px; font-weight: 700;" onclick="fillPushTemplate('atualizacao')">🚀 Nova Versão / Atualizar</button>
                             </div>
-                            <button id="btnSendPushCampaign" type="button" onclick="triggerPushCampaign()" style="background: linear-gradient(135deg, var(--cyan) 0%, #0091EA 100%); color: #000; font-weight: 800; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 13px; box-shadow: 0 4px 15px var(--cyan-glow);">
+                            <button id="btnSendPushCampaign" type="button" onclick="triggerPushCampaign()" style="background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%); color: #FFFFFF; font-weight: 800; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 13px; box-shadow: 0 4px 15px var(--cyan-glow);">
                                 🚀 Disparar Push em Nuvem Agora
                             </button>
                         </div>
@@ -1483,7 +1530,7 @@
                             <span class="badge badge-green" id="userLiveBadge">Sincronizado</span>
                         </div>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <div style="display: flex; background: rgba(255,255,255,0.05); padding: 3px; border-radius: 8px; border: 1px solid var(--border-color); flex-wrap: wrap; gap: 2px;">
+                            <div style="display: flex; background: #F1F5F9; padding: 3px; border-radius: 8px; border: 1px solid var(--border-color); flex-wrap: wrap; gap: 2px;">
                                 <button id="btnUserFilterAll" class="btn-action" style="background: var(--cyan); color: #000; font-weight: 700; padding: 5px 12px; border-radius: 6px; font-size: 12px;" onclick="setUserRoleFilter('all')">
                                     Todos
                                 </button>
@@ -1493,16 +1540,16 @@
                                 <button id="btnUserFilterPro" class="btn-action" style="background: transparent; color: var(--green); border: none; font-weight: 700; padding: 5px 12px; border-radius: 6px; font-size: 12px;" onclick="setUserRoleFilter('prestador')">
                                     🛠️ Só Prestadores
                                 </button>
-                                <button id="btnUserFilterIos" class="btn-action" style="background: transparent; color: #fff; border: none; font-weight: 700; padding: 5px 12px; border-radius: 6px; font-size: 12px;" onclick="setUserRoleFilter('ios')">
+                                <button id="btnUserFilterIos" class="btn-action" style="background: transparent; color: var(--text-primary); border: none; font-weight: 700; padding: 5px 12px; border-radius: 6px; font-size: 12px;" onclick="setUserRoleFilter('ios')">
                                     🍏 Só iOS (Apple)
                                 </button>
                                 <button id="btnUserFilterAndroid" class="btn-action" style="background: transparent; color: var(--cyan); border: none; font-weight: 700; padding: 5px 12px; border-radius: 6px; font-size: 12px;" onclick="setUserRoleFilter('android')">
                                     🤖 Só Android
                                 </button>
-                                <button id="btnUserFilterNotifOn" class="btn-action" style="background: transparent; color: #00E676; border: none; font-weight: 700; padding: 5px 12px; border-radius: 6px; font-size: 12px;" onclick="setUserRoleFilter('notif_on')">
+                                <button id="btnUserFilterNotifOn" class="btn-action" style="background: transparent; color: #166534; border: none; font-weight: 700; padding: 5px 12px; border-radius: 6px; font-size: 12px;" onclick="setUserRoleFilter('notif_on')">
                                     🔔 Notif. Ativas
                                 </button>
-                                <button id="btnUserFilterNotifOff" class="btn-action" style="background: transparent; color: #FF5252; border: none; font-weight: 700; padding: 5px 12px; border-radius: 6px; font-size: 12px;" onclick="setUserRoleFilter('notif_off')">
+                                <button id="btnUserFilterNotifOff" class="btn-action" style="background: transparent; color: #991B1B; border: none; font-weight: 700; padding: 5px 12px; border-radius: 6px; font-size: 12px;" onclick="setUserRoleFilter('notif_off')">
                                     🔕 Bloqueadas
                                 </button>
                             </div>
@@ -1700,7 +1747,7 @@
                             <button class="btn-action" style="border-color: var(--cyan); color: var(--cyan); font-weight: 700;" onclick="deepSearchUserLogs()" title="Consultar todo o histórico deste usuário no Firestore (mesmo de meses atrás)">
                                 🔍 Histórico Completo
                             </button>
-                            <div style="display: flex; background: rgba(255,255,255,0.05); padding: 3px; border-radius: 8px; border: 1px solid var(--border);">
+                            <div style="display: flex; background: #F1F5F9; padding: 3px; border-radius: 8px; border: 1px solid var(--border);">
                                 <button id="btnLogFilterAll" class="btn-action" style="background: var(--cyan); color: #000; font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 11px;" onclick="filterLogsBySev('ALL')">Todos</button>
                                 <button id="btnLogFilterCrit" class="btn-action" style="background: transparent; color: var(--red); border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px;" onclick="filterLogsBySev('CRITICAL')">🚨 Apenas Erros</button>
                                 <button id="btnLogFilterWarn" class="btn-action" style="background: transparent; color: var(--amber); border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px;" onclick="filterLogsBySev('WARNING')">⚠️ Avisos</button>
@@ -1732,7 +1779,7 @@
                             <span class="badge badge-green" id="provRealBadge">100% Reais</span>
                         </div>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <div style="display: flex; background: rgba(255,255,255,0.05); padding: 3px; border-radius: 8px; border: 1px solid var(--border-color);">
+                            <div style="display: flex; background: #F1F5F9; padding: 3px; border-radius: 8px; border: 1px solid var(--border-color);">
                                 <button id="btnFilterProsReal" class="btn-action" style="background: var(--cyan); color: #000; font-weight: 700; padding: 6px 14px; border-radius: 6px;" onclick="setProvidersView('app')">
                                     🛠️ Cadastrados no App (<span id="countProsApp">0</span>)
                                 </button>
@@ -1812,11 +1859,11 @@
                         <button type="button" class="quick-filter-chip" data-af="resolvido" onclick="setAlertStatusFilter('resolvido')">✅ Resolvidos <span class="qf-count" data-af-count="resolvido">0</span></button>
                     </div>
                     
-                    <div style="margin-bottom: 16px; padding: 14px 18px; border-radius: 12px; background: rgba(255, 0, 128, 0.08); border: 1px solid rgba(255, 0, 128, 0.25); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <div style="margin-bottom: 16px; padding: 14px 18px; border-radius: 12px; background: #FCE7F3; border: 1px solid #FCE7F3; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                         <div style="display: flex; align-items: center; gap: 12px;">
                             <span style="font-size: 24px;">🛡️</span>
                             <div>
-                                <strong style="color: #fff; font-size: 13.5px;">Monitoramento em Tempo Real de Suporte & Disputas:</strong>
+                                <strong style="color: var(--text-primary); font-size: 13.5px;">Monitoramento em Tempo Real de Suporte & Disputas:</strong>
                                 <p style="margin: 2px 0 0; color: var(--text-muted); font-size: 12px;">Todos os acionamentos da coleção <code style="color: var(--cyan);">alertas_suporte</code> disparam alerta visual + sonoro na Torre Master e permitem pausar o repasse de pedidos vinculados em 1 clique.</p>
                             </div>
                         </div>
@@ -1863,11 +1910,11 @@
                         </div>
                     </div>
                     
-                    <div style="margin-bottom: 16px; padding: 14px 18px; border-radius: 12px; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.25); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <div style="margin-bottom: 16px; padding: 14px 18px; border-radius: 12px; background: #DBEAFE; border: 1px solid #DBEAFE; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                         <div style="display: flex; align-items: center; gap: 12px;">
                             <span style="font-size: 24px;">🛡️</span>
                             <div>
-                                <strong style="color: #fff; font-size: 13.5px;">Blindagem LGPD & Verificação de Credenciais:</strong>
+                                <strong style="color: var(--text-primary); font-size: 13.5px;">Blindagem LGPD & Verificação de Credenciais:</strong>
                                 <p style="margin: 2px 0 0; color: var(--text-muted); font-size: 12px;">Documentos e diplomas são de auditoria interna sigilosa da Impetus Tecnologia e nunca são exibidos para clientes. Apenas o selo público <strong style="color: var(--cyan);">🎓 Formação Superior Verificada</strong> é exibido no app após sua aprovação.</p>
                             </div>
                         </div>
@@ -1912,17 +1959,17 @@
                             </div>
                             <div style="display: flex; gap: 6px;">
                                 <button class="btn-action" style="padding: 6px 12px; font-size: 11px;" onclick="setHomologFilter('ALL')">Todos</button>
-                                <button class="btn-action" style="padding: 6px 12px; font-size: 11px; background: rgba(255, 179, 0, 0.2); border-color: #FFB300; color: #FFB300;" onclick="setHomologFilter('PENDENTES')">⏳ Pendentes</button>
-                                <button class="btn-action" style="padding: 6px 12px; font-size: 11px; background: rgba(0, 230, 118, 0.2); border-color: #00E676; color: #00E676;" onclick="setHomologFilter('APROVADOS')">✅ Com Selo Ouro</button>
+                                <button class="btn-action" style="padding: 6px 12px; font-size: 11px; background: #FEF3C7; border-color: #92400E; color: #92400E;" onclick="setHomologFilter('PENDENTES')">⏳ Pendentes</button>
+                                <button class="btn-action" style="padding: 6px 12px; font-size: 11px; background: #DCFCE7; border-color: #166534; color: #166534;" onclick="setHomologFilter('APROVADOS')">✅ Com Selo Ouro</button>
                             </div>
                         </div>
                     </div>
                     
-                    <div style="margin-bottom: 16px; padding: 14px 18px; border-radius: 12px; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.25); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <div style="margin-bottom: 16px; padding: 14px 18px; border-radius: 12px; background: #FEF3C7; border: 1px solid #FEF3C7; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
                         <div style="display: flex; align-items: center; gap: 12px;">
                             <span style="font-size: 24px;">⚖️</span>
                             <div>
-                                <strong style="color: #FFD700; font-size: 13.5px;">Auditoria de Segurança, Identidade e Antecedentes Criminais (LGPD & TST Tema 12):</strong>
+                                <strong style="color: #92400E; font-size: 13.5px;">Auditoria de Segurança, Identidade e Antecedentes Criminais (LGPD & TST Tema 12):</strong>
                                 <p style="margin: 2px 0 0; color: var(--text-muted); font-size: 12px;">Conforme a LGPD (Lei 13.709/18, Art. 7º, IX e Art. 11, II, 'e') e jurisprudência pacificada do TST (Tema Repetitivo 12), prestadores com ingresso em domicílios alheios devem comprovar identidade e antecedentes criminais. Ao aprovar, o prestador recebe o Selo Ouro Verificado em todo o aplicativo.</p>
                             </div>
                         </div>
@@ -1956,8 +2003,8 @@
     </main>
 
     <!-- MODAL DE ATENDIMENTO & SUPORTE DO CHAMADO (TATIANE & ROBERTA) -->
-    <div id="supportModal" style="display: none; position: fixed; inset: 0; background: rgba(5,6,10,0.85); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
-        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 650px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.7);">
+    <div id="supportModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 650px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);">
             <div style="padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <h3 id="supportModalTitle" style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 0;">💬 Central de Atendimento & Suporte ao Chamado</h3>
@@ -1967,21 +2014,21 @@
             </div>
             
             <div id="supportModalBody" style="padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px;">
-                <div id="supportOrderDetails" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; font-size: 13px;">
+                <div id="supportOrderDetails" style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; font-size: 13px;">
                 </div>
 
                 <div>
                     <h4 style="font-size: 13px; color: var(--text-secondary); margin-bottom: 8px;">📜 Histórico de Atendimentos & Respostas</h4>
-                    <div id="supportMessagesList" style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #080A0E; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05);">
+                    <div id="supportMessagesList" style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #F8FAFC; border-radius: 10px; border: 1px solid #F1F5F9;">
                     </div>
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 8px;">
                     <label style="font-size: 12px; color: var(--text-secondary);">Nova Mensagem ou Resposta Oficial:</label>
-                    <textarea id="supportInputMsg" rows="3" placeholder="Digite aqui para orientar o cliente/prestador ou registrar nota interna..." style="width: 100%; background: #0E121A; border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 10px; font-family: inherit; font-size: 13px; outline: none; resize: vertical;"></textarea>
+                    <textarea id="supportInputMsg" rows="3" placeholder="Digite aqui para orientar o cliente/prestador ou registrar nota interna..." style="width: 100%; background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 10px; font-family: inherit; font-size: 13px; outline: none; resize: vertical;"></textarea>
                     
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; flex-wrap: wrap; gap: 10px;">
-                        <select id="supportStatusSelect" style="background: #0E121A; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; padding: 8px 12px; font-size: 12px; outline: none;">
+                        <select id="supportStatusSelect" style="background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); padding: 8px 12px; font-size: 12px; outline: none;">
                             <option value="em_atendimento">🟡 Em Atendimento</option>
                             <option value="aguardando_cliente">🔵 Aguardando Cliente</option>
                             <option value="aguardando_prestador">🟠 Aguardando Prestador</option>
@@ -1997,8 +2044,8 @@
     </div>
 
     <!-- MODAL DE NOVA CATEGORIA -->
-    <div id="newCategoryModal" style="display: none; position: fixed; inset: 0; background: rgba(5,6,10,0.85); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
-        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 520px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.7);">
+    <div id="newCategoryModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 520px; padding: 24px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                 <h3 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 0;">➕ Incluir Nova Categoria Oficial</h3>
                 <button onclick="closeNewCategoryModal()" style="background: transparent; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer;">✕</button>
@@ -2006,19 +2053,19 @@
             <div style="display: flex; flex-direction: column; gap: 14px;">
                 <div>
                     <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 6px;">Nome da Categoria *</label>
-                    <input type="text" id="newCatName" placeholder="Ex: Enfermeira Domiciliar, Cuidador de Pets..." style="width: 100%; background: #0E121A; border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 10px 14px; font-size: 13px; outline: none;">
+                    <input type="text" id="newCatName" placeholder="Ex: Enfermeira Domiciliar, Cuidador de Pets..." style="width: 100%; background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 10px 14px; font-size: 13px; outline: none;">
                 </div>
                 <div>
                     <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 6px;">Modalidade / Duração *</label>
-                    <input type="text" id="newCatModalidade" placeholder="Ex: Plantão 12h, Visita, Por hora..." value="Visita / Por hora" style="width: 100%; background: #0E121A; border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 10px 14px; font-size: 13px; outline: none;">
+                    <input type="text" id="newCatModalidade" placeholder="Ex: Plantão 12h, Visita, Por hora..." value="Visita / Por hora" style="width: 100%; background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 10px 14px; font-size: 13px; outline: none;">
                 </div>
                 <div>
                     <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 6px;">Preço de Referência (R$) *</label>
-                    <input type="text" id="newCatPreco" placeholder="Ex: 80,00 (visita) | 150,00 (diária)" value="150,00" style="width: 100%; background: #0E121A; border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 10px 14px; font-size: 13px; outline: none;">
+                    <input type="text" id="newCatPreco" placeholder="Ex: 80,00 (visita) | 150,00 (diária)" value="150,00" style="width: 100%; background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 10px 14px; font-size: 13px; outline: none;">
                 </div>
                 <div>
                     <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 6px;">Observações & Regras</label>
-                    <input type="text" id="newCatObs" placeholder="Ex: Atendimento com garantia Mão na Roda." value="Atendimento com garantia e proteção Impetus Escrow." style="width: 100%; background: #0E121A; border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 10px 14px; font-size: 13px; outline: none;">
+                    <input type="text" id="newCatObs" placeholder="Ex: Atendimento com garantia Mão na Roda." value="Atendimento com garantia e proteção Impetus Escrow." style="width: 100%; background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); padding: 10px 14px; font-size: 13px; outline: none;">
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px;">
                     <button class="btn-action" style="padding: 10px 16px;" onclick="closeNewCategoryModal()">Cancelar</button>
@@ -2474,7 +2521,7 @@
                     if (googleBtn) {
                         googleBtn.style.borderColor = 'var(--green)';
                         googleBtn.style.color = 'var(--green)';
-                        googleBtn.style.background = 'rgba(0, 230, 118, 0.12)';
+                        googleBtn.style.background = '#DCFCE7';
                     }
 
                     const nameEl = document.getElementById('sidebarUserName');
@@ -2924,7 +2971,7 @@
 
                 const slaState = getOrderSlaState(o);
                 const slaBadgeHtml = slaState.overdue
-                    ? `<div style="margin-top: 4px;"><span class="badge" style="background: rgba(255, 59, 48, 0.2); color: #FF5252; border: 1px solid #FF5252; font-size: 9.5px;">🚨 ATRASO NO DESLOCAMENTO (${slaState.mins} min)</span></div>`
+                    ? `<div style="margin-top: 4px;"><span class="badge" style="background: #FEE2E2; color: #991B1B; border: 1px solid #991B1B; font-size: 9.5px;">🚨 ATRASO NO DESLOCAMENTO (${slaState.mins} min)</span></div>`
                     : '';
 
                 let liveGpsHtml = '';
@@ -2940,7 +2987,7 @@
                 const txidVal = getOrderPixTxid(o);
                 const safeTxidAttr = escapeHtml(txidVal.replace(/['"\\]/g, ''));
                 const txidChipHtml = (!isCard && txidVal)
-                    ? `<div style="margin-top: 3px;"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:9.5px;font-family:'JetBrains Mono';background:rgba(0,229,255,0.12);color:var(--cyan);cursor:pointer;" onclick="copiarTextoSeguro('${safeTxidAttr}', 'TXID')" title="Clique para copiar TXID para conciliação no Itaú">TXID: ${escapeHtml(txidVal)} 📋</span></div>`
+                    ? `<div style="margin-top: 3px;"><span style="display:inline-block;padding:1px 6px;border-radius:4px;font-size:9.5px;font-family:'JetBrains Mono';background:#DBEAFE;color:var(--cyan);cursor:pointer;" onclick="copiarTextoSeguro('${safeTxidAttr}', 'TXID')" title="Clique para copiar TXID para conciliação no Itaú">TXID: ${escapeHtml(txidVal)} 📋</span></div>`
                     : '';
                 const orderAmountNum = parseFloat(o.amount || 0);
                 const orderProviderNet = computeServiceProviderNet(o);
@@ -2953,7 +3000,7 @@
                             <strong style="font-family: 'JetBrains Mono'; color: var(--cyan);">${escapeHtml((o.id || o.docId || '').substring(0, 8))}</strong>
                             <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(dateStr)}</div>
                             ${txidChipHtml}
-                            ${isDevOrder ? '<div style="font-size: 9.5px; color: #ffb300; font-weight: 700; margin-top: 2px;">🧪 Simulação / Dev</div>' : '<div style="font-size: 9.5px; color: #00E676; font-weight: 700; margin-top: 2px;">✅ Chamado Externo</div>'}
+                            ${isDevOrder ? '<div style="font-size: 9.5px; color: #92400E; font-weight: 700; margin-top: 2px;">🧪 Simulação / Dev</div>' : '<div style="font-size: 9.5px; color: #166534; font-weight: 700; margin-top: 2px;">✅ Chamado Externo</div>'}
                         </td>
                         <td>
                             <strong>${escapeHtml(o.category || 'Serviço Geral')}</strong>
@@ -2985,13 +3032,13 @@
                         <td>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                 ${isWaitingPayment
-                                    ? `<button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: #00E676; color: #00E676;" onclick="confirmarPixItau('${escapeHtml(o.docId)}')" title="Confirmar que o PIX caiu na conta do Itaú">✅ Confirmar PIX Itaú</button>`
+                                    ? `<button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: #166534; color: #166534;" onclick="confirmarPixItau('${escapeHtml(o.docId)}')" title="Confirmar que o PIX caiu na conta do Itaú">✅ Confirmar PIX Itaú</button>`
                                     : `<button class="btn-action" style="padding: 4px 8px; font-size: 11px;" onclick="forceComplete('${escapeHtml(o.docId)}')" title="Confirmar Conclusão e Liberar Custódia">🔓 Liberar Custódia</button>`
                                 }
                                 <button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: var(--pink); color: var(--pink);" onclick="openSupportModal('${escapeHtml(o.docId)}')" title="Atendimento e Mensagens do Chamado">
                                     💬 Suporte
                                 </button>
-                                <button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: rgba(255, 0, 128, 0.4); color: #ff5252;" onclick="confirmDeleteOrder('${escapeHtml(o.docId)}')" title="Excluir Chamado">
+                                <button class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: #FCE7F3; color: #991B1B;" onclick="confirmDeleteOrder('${escapeHtml(o.docId)}')" title="Excluir Chamado">
                                     🗑️ Excluir
                                 </button>
                             </div>
@@ -3460,18 +3507,18 @@
                 const isProPlan = Boolean(u.is_pro === true || u.is_pro_confirmado_banco === true);
                 const hasDiploma = Boolean(u.formacao_verificada === true || u.selo_formacao_ativo === true || u.status_credencial === 'aprovado');
                 const perfilBadge = isPro 
-                    ? `<span class="badge badge-green">🛠️ Prestador</span>${isProPlan ? '<span class="badge" style="background: rgba(255,215,0,0.15); color: #FFD700; border: 1px solid #FFD700; margin-left: 4px;">⭐ PRO</span>' : ''}${hasDiploma ? '<span class="badge" style="background: rgba(0, 229, 255, 0.15); color: #00E5FF; border: 1px solid #00E5FF; margin-left: 4px;">🎓 Formação Verificada</span>' : ''}` 
+                    ? `<span class="badge badge-green">🛠️ Prestador</span>${isProPlan ? '<span class="badge" style="background: #FEF3C7; color: #92400E; border: 1px solid #92400E; margin-left: 4px;">⭐ PRO</span>' : ''}${hasDiploma ? '<span class="badge" style="background: #DBEAFE; color: #0284C7; border: 1px solid #0284C7; margin-left: 4px;">🎓 Formação Verificada</span>' : ''}` 
                     : '<span class="badge badge-pink">🛍️ Cliente</span>';
                 const lgpdBadge = u.aceite_termos_lgpd
                     ? '<div style="margin-top: 5px;"><span class="badge badge-green" style="font-size: 10px;">✅ LGPD Aceito</span></div>'
-                    : '<div style="margin-top: 5px;"><span class="badge" style="background: rgba(255,183,77,0.15); color: #FFB74D; border: 1px solid #FFB74D; font-size: 10px;">⏳ Pendente LGPD</span></div>';
+                    : '<div style="margin-top: 5px;"><span class="badge" style="background: #FEF3C7; color: #92400E; border: 1px solid #92400E; font-size: 10px;">⏳ Pendente LGPD</span></div>';
                 const safeUidToggle = escapeHtml(String(u.uid || u.docId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
                 const proToggleBtn = isPro ? `
                     <div style="margin-top: 5px; display: flex; gap: 4px; flex-wrap: wrap;">
-                        <button onclick="toggleUserPro('${safeUidToggle}', ${!isProPlan})" style="background: ${isProPlan ? 'rgba(255,0,128,0.15)' : 'rgba(0,230,118,0.15)'}; color: ${isProPlan ? '#FF0080' : '#00E676'}; border: 1px solid ${isProPlan ? '#FF0080' : '#00E676'}; border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;">
+                        <button onclick="toggleUserPro('${safeUidToggle}', ${!isProPlan})" style="background: ${isProPlan ? '#FCE7F3' : '#DCFCE7'}; color: ${isProPlan ? '#9D174D' : '#166534'}; border: 1px solid ${isProPlan ? '#9D174D' : '#166534'}; border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;">
                             ${isProPlan ? 'Revogar PRO' : '⭐ Ativar PRO 30d'}
                         </button>
-                        <button onclick="toggleUserDiploma('${safeUidToggle}', ${!hasDiploma})" style="background: ${hasDiploma ? 'rgba(0,229,255,0.15)' : 'rgba(255,255,255,0.05)'}; color: ${hasDiploma ? '#00E5FF' : '#aaa'}; border: 1px solid ${hasDiploma ? '#00E5FF' : 'rgba(255,255,255,0.2)'}; border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Clique para conceder ou revogar o Selo de Formação Verificada">
+                        <button onclick="toggleUserDiploma('${safeUidToggle}', ${!hasDiploma})" style="background: ${hasDiploma ? '#DBEAFE' : '#F1F5F9'}; color: ${hasDiploma ? '#0284C7' : '#64748B'}; border: 1px solid ${hasDiploma ? '#0284C7' : '#CBD5E1'}; border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;" title="Clique para conceder ou revogar o Selo de Formação Verificada">
                             ${hasDiploma ? '✕ Revogar Diploma' : '+ Conceder Diploma'}
                         </button>
                     </div>` : '';
@@ -3521,23 +3568,23 @@
                 const isIos = isUserIosPlatform(u);
                 const isAndroid = isUserAndroidPlatform(u);
                 const osBadge = isIos
-                    ? '<div style="margin-top: 4px;"><span class="badge" style="background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.3); font-size: 10px;">🍏 iOS (Apple)</span></div>'
+                    ? '<div style="margin-top: 4px;"><span class="badge" style="background: #E2E8F0; color: var(--text-primary); border: 1px solid #CBD5E1; font-size: 10px;">🍏 iOS (Apple)</span></div>'
                     : (isAndroid
-                        ? '<div style="margin-top: 4px;"><span class="badge" style="background: rgba(0,230,118,0.12); color: #00E676; border: 1px solid rgba(0,230,118,0.3); font-size: 10px;">🤖 Android</span></div>'
-                        : '<div style="margin-top: 4px;"><span class="badge" style="background: rgba(0,229,255,0.08); color: var(--cyan); border: 1px solid rgba(0,229,255,0.2); font-size: 10px;">📱 App / Web</span></div>');
+                        ? '<div style="margin-top: 4px;"><span class="badge" style="background: #DCFCE7; color: #166534; border: 1px solid #DCFCE7; font-size: 10px;">🤖 Android</span></div>'
+                        : '<div style="margin-top: 4px;"><span class="badge" style="background: #DBEAFE; color: var(--cyan); border: 1px solid #DBEAFE; font-size: 10px;">📱 App / Web</span></div>');
 
                 const notifBloqueada = Boolean(u.notificacoes_status === 'bloqueado' || (u.notificacoes_ativas === false && u.notificacoes_status));
                 const notifAtiva = Boolean(u.notificacoes_ativas === true || u.notificacoes_status === 'autorizado');
                 const notifBadge = notifBloqueada
-                    ? '<div style="margin-top: 4px;"><span class="badge" style="background: rgba(255,82,82,0.15); color: #FF5252; border: 1px solid #FF5252; font-size: 10px;" title="Usuário desativou as notificações nas configurações do iPhone/Android">🔕 Notif: Bloqueadas</span></div>'
+                    ? '<div style="margin-top: 4px;"><span class="badge" style="background: #FEE2E2; color: #991B1B; border: 1px solid #991B1B; font-size: 10px;" title="Usuário desativou as notificações nas configurações do iPhone/Android">🔕 Notif: Bloqueadas</span></div>'
                     : (notifAtiva
                         ? '<div style="margin-top: 4px;"><span class="badge badge-green" style="font-size: 10px;" title="Notificações Autorizadas e Ativas">🔔 Notif: Ativas</span></div>'
-                        : '<div style="margin-top: 4px;"><span class="badge" style="background: rgba(255,255,255,0.05); color: #888; border: 1px solid rgba(255,255,255,0.1); font-size: 10px;" title="Padrão do Sistema (Aguardando primeiro acesso no app)">🔔 Notif: Padrão</span></div>');
+                        : '<div style="margin-top: 4px;"><span class="badge" style="background: #F1F5F9; color: #64748B; border: 1px solid #E2E8F0; font-size: 10px;" title="Padrão do Sistema (Aguardando primeiro acesso no app)">🔔 Notif: Padrão</span></div>');
 
                 const hasFcmToken = Boolean(u.fcm_token || (u.fcm_tokens && u.fcm_tokens.length > 0));
                 const fcmBadge = hasFcmToken
-                    ? '<div style="margin-top: 3px;"><span class="badge" style="background: rgba(0,230,118,0.12); color: #00E676; border: 1px solid rgba(0,230,118,0.3); font-size: 10px;" title="Dispositivo possui Token FCM ativo para envio direto pela nuvem">☁️ Push Nuvem Ativo</span></div>'
-                    : '<div style="margin-top: 3px;"><span class="badge" style="background: rgba(255,255,255,0.05); color: #888; border: 1px solid rgba(255,255,255,0.1); font-size: 10px;" title="Aparelho ainda não registrou Token FCM">☁️ Sem Token Nuvem</span></div>';
+                    ? '<div style="margin-top: 3px;"><span class="badge" style="background: #DCFCE7; color: #166534; border: 1px solid #DCFCE7; font-size: 10px;" title="Dispositivo possui Token FCM ativo para envio direto pela nuvem">☁️ Push Nuvem Ativo</span></div>'
+                    : '<div style="margin-top: 3px;"><span class="badge" style="background: #F1F5F9; color: #64748B; border: 1px solid #E2E8F0; font-size: 10px;" title="Aparelho ainda não registrou Token FCM">☁️ Sem Token Nuvem</span></div>';
 
                 return `
                     <tr>
@@ -3562,22 +3609,22 @@
                             ${perfilBadge}
                             ${lgpdBadge}
                             ${proToggleBtn}
-                            ${geo ? `<div style="margin-top: 5px;"><a href="${safeHrefUrl(geo.url)}" target="_blank" rel="noopener noreferrer" style="color: #00E676; font-size: 11px; text-decoration: none; font-weight: 700;">📍 Ver GPS no Mapa</a></div>` : ''}
+                            ${geo ? `<div style="margin-top: 5px;"><a href="${safeHrefUrl(geo.url)}" target="_blank" rel="noopener noreferrer" style="color: #166534; font-size: 11px; text-decoration: none; font-weight: 700;">📍 Ver GPS no Mapa</a></div>` : ''}
                         </td>
                         <td style="font-family: 'JetBrains Mono'; color: var(--text-secondary);">
                             ${extractedPhone ? `<a href="https://wa.me/55${extractedPhone.replace(/\D/g, '')}" target="_blank" rel="noopener noreferrer" style="color: var(--green); text-decoration: none; font-weight: 700;">📞 ${escapeHtml(phone)}</a>` : escapeHtml(phone)}
                         </td>
                         <td style="font-size: 11.5px; white-space: nowrap;">
-                            ${ultimoAcessoStr ? `<div style="color: #00E676; font-weight: bold; margin-bottom: 2px;" title="Último acesso detectado no app">🟢 Acesso: ${escapeHtml(ultimoAcessoStr)}</div>` : ''}
+                            ${ultimoAcessoStr ? `<div style="color: #166534; font-weight: bold; margin-bottom: 2px;" title="Último acesso detectado no app">🟢 Acesso: ${escapeHtml(ultimoAcessoStr)}</div>` : ''}
                             <div style="color: var(--text-muted); font-size: 11px;">📅 Cadastro: ${escapeHtml(createdStr)}</div>
                         </td>
                         <td>
                             <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
-                                <code style="background: rgba(255,255,255,0.05); padding: 3px 8px; border-radius: 6px; font-size: 11px; color: var(--text-secondary);">${safeUid.substring(0, 10)}...</code>
-                                ${u.fcm_token ? `<button onclick="copyFcmToken('${safeFcmAttr}')" style="background: rgba(0, 229, 255, 0.15); color: var(--cyan); border: 1px solid var(--cyan); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Copiar Token FCM deste aparelho para colar no Firebase">📋 Token</button>` : ''}
-                                <button onclick="sendDirectUserPush('${safeUid}', '${safeNameAttr}', '${safeFcmAttr}')" style="background: rgba(0, 230, 118, 0.15); color: #00E676; border: 1px solid rgba(0, 230, 118, 0.4); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Enviar Push direto para este aparelho">🔔 Push</button>
-                                <button onclick="searchUserTelemetry('${safeEmailAttr}')" style="background: rgba(0, 229, 255, 0.15); color: var(--cyan); border: 1px solid var(--cyan); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Rastrear todas as sessões e pings deste usuário na Telemetria">📡 Sessões</button>
-                                <button onclick="confirmDeleteUser('${safeUid}', '${safeNameAttr}', '${safeEmailAttr}')" style="background: rgba(255,0,128,0.15); color: #ff5252; border: 1px solid rgba(255,0,128,0.4); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Excluir este cadastro do banco">🗑️</button>
+                                <code style="background: #F1F5F9; padding: 3px 8px; border-radius: 6px; font-size: 11px; color: var(--text-secondary);">${safeUid.substring(0, 10)}...</code>
+                                ${u.fcm_token ? `<button onclick="copyFcmToken('${safeFcmAttr}')" style="background: #DBEAFE; color: var(--cyan); border: 1px solid var(--cyan); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Copiar Token FCM deste aparelho para colar no Firebase">📋 Token</button>` : ''}
+                                <button onclick="sendDirectUserPush('${safeUid}', '${safeNameAttr}', '${safeFcmAttr}')" style="background: #DCFCE7; color: #166534; border: 1px solid #DCFCE7; border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Enviar Push direto para este aparelho">🔔 Push</button>
+                                <button onclick="searchUserTelemetry('${safeEmailAttr}')" style="background: #DBEAFE; color: var(--cyan); border: 1px solid var(--cyan); border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Rastrear todas as sessões e pings deste usuário na Telemetria">📡 Sessões</button>
+                                <button onclick="confirmDeleteUser('${safeUid}', '${safeNameAttr}', '${safeEmailAttr}')" style="background: #FCE7F3; color: #991B1B; border: 1px solid #FCE7F3; border-radius: 6px; padding: 2px 6px; cursor: pointer; font-size: 11px;" title="Excluir este cadastro do banco">🗑️</button>
                             </div>
                         </td>
                     </tr>
@@ -3620,10 +3667,10 @@
             if (bAll) { bAll.style.background = role === 'all' ? 'var(--cyan)' : 'transparent'; bAll.style.color = role === 'all' ? '#000' : 'var(--text-secondary)'; }
             if (bCli) { bCli.style.background = role === 'cliente' ? 'var(--pink)' : 'transparent'; bCli.style.color = role === 'cliente' ? '#fff' : 'var(--pink)'; }
             if (bPro) { bPro.style.background = role === 'prestador' ? 'var(--green)' : 'transparent'; bPro.style.color = role === 'prestador' ? '#000' : 'var(--green)'; }
-            if (bIos) { bIos.style.background = role === 'ios' ? '#fff' : 'transparent'; bIos.style.color = role === 'ios' ? '#000' : '#fff'; }
+            if (bIos) { bIos.style.background = role === 'ios' ? '#0F172A' : 'transparent'; bIos.style.color = role === 'ios' ? '#FFFFFF' : 'var(--text-primary)'; }
             if (bAnd) { bAnd.style.background = role === 'android' ? 'var(--cyan)' : 'transparent'; bAnd.style.color = role === 'android' ? '#000' : 'var(--cyan)'; }
-            if (bNotifOn) { bNotifOn.style.background = role === 'notif_on' ? '#00E676' : 'transparent'; bNotifOn.style.color = role === 'notif_on' ? '#000' : '#00E676'; }
-            if (bNotifOff) { bNotifOff.style.background = role === 'notif_off' ? '#FF5252' : 'transparent'; bNotifOff.style.color = role === 'notif_off' ? '#fff' : '#FF5252'; }
+            if (bNotifOn) { bNotifOn.style.background = role === 'notif_on' ? '#166534' : 'transparent'; bNotifOn.style.color = role === 'notif_on' ? '#FFFFFF' : '#166534'; }
+            if (bNotifOff) { bNotifOff.style.background = role === 'notif_off' ? '#991B1B' : 'transparent'; bNotifOff.style.color = role === 'notif_off' ? '#fff' : '#991B1B'; }
             filterUsers();
         }
 
@@ -3735,31 +3782,31 @@
                             if (!isNaN(wallUtcMs)) {
                                 const utcOffset = Math.round(((wallUtcMs - trueMs) / 3600000) * 2) / 2;
                                 let countryLabel = `🇧🇷 Brasil (UTC-3)`;
-                                let badgeStyle = `background: rgba(0, 230, 118, 0.12); color: #00E676;`;
+                                let badgeStyle = `background: #DCFCE7; color: #166534;`;
                                 if (Math.abs(utcOffset - (-3)) <= 0.6) {
                                     countryLabel = `🇧🇷 Brasil`;
                                 } else if (Math.abs(utcOffset - (-4)) <= 0.4) {
                                     countryLabel = `🇺🇸 EUA (EDT) / 🇧🇷 AM (UTC-4)`;
-                                    badgeStyle = `background: rgba(255, 179, 0, 0.15); color: #ffb300;`;
+                                    badgeStyle = `background: #FEF3C7; color: #92400E;`;
                                 } else if (Math.abs(utcOffset - (-5)) <= 0.4) {
                                     countryLabel = `🇺🇸 Estados Unidos (Costa Leste / EST)`;
-                                    badgeStyle = `background: rgba(255, 179, 0, 0.15); color: #ffb300;`;
+                                    badgeStyle = `background: #FEF3C7; color: #92400E;`;
                                 } else if (Math.abs(utcOffset - (-6)) <= 0.4) {
                                     countryLabel = `🇺🇸 Estados Unidos (Central / CST)`;
-                                    badgeStyle = `background: rgba(255, 179, 0, 0.15); color: #ffb300;`;
+                                    badgeStyle = `background: #FEF3C7; color: #92400E;`;
                                 } else if (utcOffset <= -7 && utcOffset >= -8.5) {
                                     countryLabel = `🇺🇸 Estados Unidos (Califórnia / PST)`;
-                                    badgeStyle = `background: rgba(255, 179, 0, 0.15); color: #ffb300;`;
+                                    badgeStyle = `background: #FEF3C7; color: #92400E;`;
                                 } else if (Math.abs(utcOffset) <= 0.4) {
                                     countryLabel = `🇵🇹 Portugal / 🇬🇧 Reino Unido (UTC+0)`;
-                                    badgeStyle = `background: rgba(0, 229, 255, 0.15); color: #00E5FF;`;
+                                    badgeStyle = `background: #DBEAFE; color: #0284C7;`;
                                 } else if (utcOffset >= 1 && utcOffset <= 2.5) {
                                     countryLabel = `🇪🇺 Europa (UTC+${utcOffset})`;
-                                    badgeStyle = `background: rgba(0, 229, 255, 0.15); color: #00E5FF;`;
+                                    badgeStyle = `background: #DBEAFE; color: #0284C7;`;
                                 } else {
                                     const sign = utcOffset >= 0 ? '+' : '';
                                     countryLabel = `🌐 Exterior / Verificador Loja (UTC${sign}${utcOffset})`;
-                                    badgeStyle = `background: rgba(255, 179, 0, 0.15); color: #ffb300;`;
+                                    badgeStyle = `background: #FEF3C7; color: #92400E;`;
                                 }
                                 originBadge = `<span style="${badgeStyle} padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-left: 6px;">${countryLabel}</span>`;
                             }
@@ -3770,8 +3817,8 @@
                 const rawEmail = (l.userEmail || '').trim();
                 const safeEmailHtml = escapeHtml(rawEmail);
                 const userBadge = (!rawEmail || rawEmail === 'visitante')
-                    ? `<span style="background: rgba(0, 229, 255, 0.12); color: var(--cyan); padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">📱 Visitante no App (Sem Login)</span>`
-                    : `<span style="background: rgba(255, 46, 147, 0.14); color: var(--pink); padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">👤 ${safeEmailHtml}</span>`;
+                    ? `<span style="background: #DBEAFE; color: var(--cyan); padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">📱 Visitante no App (Sem Login)</span>`
+                    : `<span style="background: #FCE7F3; color: var(--pink); padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700; margin-right: 6px;">👤 ${safeEmailHtml}</span>`;
 
                 const cleanMsg = escapeHtml(String(l.message || '').replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g, '[Foto Base64]'));
                 const cleanDetails = l.details ? escapeHtml(String(l.details).replace(/data:image\/[^;\s]+;base64,[A-Za-z0-9+/=]+/g, '[Foto Base64]')) : '';
@@ -4094,18 +4141,18 @@
                 const uid = u.uid || u.docId || '';
                 const isApproved = Boolean(u.formacao_verificada === true || u.status_credencial === 'aprovado');
                 const statusBadge = isApproved
-                    ? '<span class="badge" style="background: rgba(0,229,255,0.15); color: #00E5FF; border: 1px solid #00E5FF;">🎓 Formação Verificada</span>'
-                    : '<span class="badge" style="background: rgba(255,183,77,0.15); color: #FFB74D; border: 1px solid #FFB74D;">⏳ Aguardando Validação</span>';
+                    ? '<span class="badge" style="background: #DBEAFE; color: #0284C7; border: 1px solid #0284C7;">🎓 Formação Verificada</span>'
+                    : '<span class="badge" style="background: #FEF3C7; color: #92400E; border: 1px solid #92400E;">⏳ Aguardando Validação</span>';
                 const lgpdStatus = u.aceite_termos_lgpd
                     ? '<span class="badge badge-green" style="font-size:10.5px;">✅ LGPD Aceito</span>'
-                    : '<span class="badge" style="background: rgba(255,183,77,0.15); color: #FFB74D; font-size:10.5px;">⏳ Pendente</span>';
+                    : '<span class="badge" style="background: #FEF3C7; color: #92400E; font-size:10.5px;">⏳ Pendente</span>';
                 
                 const safeUidAttr = escapeHtml(uid.replace(/['"\\]/g, ''));
                 const safeEmailAttr = escapeHtml(email.replace(/['"\\]/g, ''));
                 return `
                     <tr>
                         <td>
-                            <strong style="color: #fff; font-size: 13.5px;">${escapeHtml(name)}</strong>
+                            <strong style="color: var(--text-primary); font-size: 13.5px;">${escapeHtml(name)}</strong>
                             <div style="font-family: 'JetBrains Mono'; font-size: 11px; color: var(--cyan); margin-top: 2px;">${escapeHtml(email)}</div>
                         </td>
                         <td>
@@ -4120,7 +4167,7 @@
                         </td>
                         <td>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                <button onclick="toggleUserDiploma('${safeUidAttr}', ${!isApproved})" class="btn-action" style="padding: 4px 10px; font-size: 11px; border-color: ${isApproved ? '#ff5252' : '#00E5FF'}; color: ${isApproved ? '#ff5252' : '#00E5FF'}; font-weight: 700;">
+                                <button onclick="toggleUserDiploma('${safeUidAttr}', ${!isApproved})" class="btn-action" style="padding: 4px 10px; font-size: 11px; border-color: ${isApproved ? '#991B1B' : '#0284C7'}; color: ${isApproved ? '#991B1B' : '#0284C7'}; font-weight: 700;">
                                     ${isApproved ? '❌ Revogar Selo' : '✅ Aprovar Selo Verificado'}
                                 </button>
                                 <button onclick="searchUserTelemetry('${safeEmailAttr}')" class="btn-action" style="padding: 4px 8px; font-size: 11px; border-color: var(--cyan); color: var(--cyan);" title="Rastrear sessões e logs">
@@ -4296,7 +4343,7 @@
                     const safeNameAttr = escapeHtml(name.replace(/['"\\]/g, ''));
                     const safeEmailAttr = escapeHtml(email.replace(/['"\\]/g, ''));
                     return `
-                        <div class="prov-card" style="border-color: ${isDevAccount ? 'rgba(255, 179, 0, 0.4)' : 'rgba(0, 229, 255, 0.35)'}; display: flex; flex-direction: column; justify-content: space-between;">
+                        <div class="prov-card" style="border-color: ${isDevAccount ? '#FEF3C7' : '#DBEAFE'}; display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <div style="display: flex; gap: 12px; align-items: center;">
                                     <div class="prov-avatar" style="${safePhoto ? `background-image: url('${escapeHtml(safePhoto)}'); background-size: cover; background-position: center;` : ''}">
@@ -4317,16 +4364,16 @@
                                         : `<span style="color: var(--text-muted); font-size: 12px;">📞 ${escapeHtml(phone)}</span>`
                                     }
                                 </div>
-                                ${bioStr ? `<div style="margin-top: 6px; font-size: 11px; color: var(--text-secondary); background: rgba(255,255,255,0.03); padding: 6px 8px; border-radius: 6px; line-height: 1.35;">"${escapeHtml(bioStr)}"</div>` : ''}
+                                ${bioStr ? `<div style="margin-top: 6px; font-size: 11px; color: var(--text-secondary); background: #F8FAFC; padding: 6px 8px; border-radius: 6px; line-height: 1.35;">"${escapeHtml(bioStr)}"</div>` : ''}
                                 <div style="margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
                                     ${isDevAccount ? '<span class="badge badge-amber" style="font-size: 10px;">🧪 CONTA DE TESTE</span>' : '<span class="badge badge-green" style="font-size: 10px;">✅ PRESTADOR REAL</span>'}
-                                    ${docNum ? `<span class="badge badge-cyan" style="font-size: 10px;">📄 ${escapeHtml(tipoDoc)}: ${escapeHtml(docNum)}</span>` : '<span class="badge" style="background: rgba(255,255,255,0.08); color: #888; font-size: 10px;">Sem doc</span>'}
+                                    ${docNum ? `<span class="badge badge-cyan" style="font-size: 10px;">📄 ${escapeHtml(tipoDoc)}: ${escapeHtml(docNum)}</span>` : '<span class="badge" style="background: rgba(255,255,255,0.08); color: #64748B; font-size: 10px;">Sem doc</span>'}
                                     ${geo ? `<a href="${safeHrefUrl(geo.url)}" target="_blank" rel="noopener noreferrer" class="badge badge-green" style="font-size: 10px; text-decoration: none;">📍 Ver GPS no Mapa (${escapeHtml(geo.label)})</a>` : ''}
                                 </div>
                                 ${dataCadStr ? `<div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">📅 Cadastro: ${escapeHtml(dataCadStr)}</div>` : ''}
                             </div>
-                            <div style="margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 10px;">
-                                <button class="btn-action" style="background: rgba(255, 0, 128, 0.12); border: 1px solid var(--pink); color: #ff5252; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;" onclick="confirmDeleteProvider('${safeDocIdAttr}', '${safeNameAttr}', '${safeEmailAttr}')">
+                            <div style="margin-top: 12px; border-top: 1px solid #F1F5F9; padding-top: 10px;">
+                                <button class="btn-action" style="background: #FCE7F3; border: 1px solid var(--pink); color: #991B1B; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;" onclick="confirmDeleteProvider('${safeDocIdAttr}', '${safeNameAttr}', '${safeEmailAttr}')">
                                     <span>🗑️ Excluir Prestador</span>
                                 </button>
                             </div>
@@ -4366,8 +4413,8 @@
                                     </div>
                                 </div>
                             </div>
-                            <div style="margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-                                <button class="btn-action" style="background: rgba(255, 0, 128, 0.12); border: 1px solid var(--pink); color: #ff5252; padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px;" onclick="confirmDeleteCatalogProvider('${safeCatIdAttr}', '${safeCatNameAttr}')">
+                            <div style="margin-top: 10px; border-top: 1px solid #F1F5F9; padding-top: 8px;">
+                                <button class="btn-action" style="background: #FCE7F3; border: 1px solid var(--pink); color: #991B1B; padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px;" onclick="confirmDeleteCatalogProvider('${safeCatIdAttr}', '${safeCatNameAttr}')">
                                     <span>🗑️ Excluir do Catálogo</span>
                                 </button>
                             </div>
@@ -4813,12 +4860,12 @@
             }
 
             listEl.innerHTML = messages.map(m => `
-                <div style="background: rgba(255,255,255,0.03); border-left: 3px solid var(--cyan); padding: 8px 12px; border-radius: 4px;">
+                <div style="background: #F8FAFC; border-left: 3px solid var(--cyan); padding: 8px 12px; border-radius: 4px;">
                     <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">
                         <strong style="color: var(--text-primary);">${escapeHtml(m.autor || 'Suporte Impetus')}</strong>
                         <span>${escapeHtml(m.dataHora || '')}</span>
                     </div>
-                    <div style="font-size: 13px; color: #fff;">${escapeHtml(m.texto || '')}</div>
+                    <div style="font-size: 13px; color: var(--text-primary);">${escapeHtml(m.texto || '')}</div>
                 </div>
             `).join('');
             listEl.scrollTop = listEl.scrollHeight;
@@ -4971,10 +5018,10 @@
                 if (openTotal > 0) {
                     topBtn.style.borderColor = 'var(--pink)';
                     topBtn.style.color = '#FF66B2';
-                    topBtn.style.background = 'rgba(255, 0, 128, 0.18)';
+                    topBtn.style.background = '#FCE7F3';
                     topBtn.style.fontWeight = '700';
                 } else {
-                    topBtn.style.borderColor = 'rgba(255, 0, 128, 0.35)';
+                    topBtn.style.borderColor = '#FCE7F3';
                     topBtn.style.color = 'var(--text-muted)';
                     topBtn.style.background = '';
                     topBtn.style.fontWeight = '600';
@@ -5116,7 +5163,7 @@
                     : '';
 
                 const btnEmAtendimento = normStatus !== 'em_atendimento'
-                    ? `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: #FFB300; color: #FFD54F;" onclick="atualizarStatusAlertaSuporte('${safeAlertId}', 'em_atendimento')" title="Marcar alerta como Em atendimento">🟡 Em atendimento</button>`
+                    ? `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: #92400E; color: #92400E;" onclick="atualizarStatusAlertaSuporte('${safeAlertId}', 'em_atendimento')" title="Marcar alerta como Em atendimento">🟡 Em atendimento</button>`
                     : '';
                 const btnResolvido = normStatus !== 'resolvido'
                     ? `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: var(--green); color: var(--green);" onclick="atualizarStatusAlertaSuporte('${safeAlertId}', 'resolvido')" title="Marcar alerta como Resolvido">✅ Resolvido</button>`
@@ -5127,7 +5174,7 @@
                 const btnPausarRepasse = linkedOrder && !isProSubscriptionOrder(linkedOrder) && !(linkedOrder.repassePixRealizado === true || linkedOrder.statusRepasse === 'repassado')
                     ? (isOrderPaused
                         ? `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: var(--green); color: var(--green);" onclick="alternarPausaRepassePedido('${safeOrderId}', false, '${safeAlertId}')" title="Retomar liberação de repasse deste pedido">▶️ Retomar Repasse</button>`
-                        : `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: #FF3B30; color: #FF6B6B; background: rgba(255,59,48,0.12);" onclick="alternarPausaRepassePedido('${safeOrderId}', true, '${safeAlertId}')" title="Pausar repasse PIX deste pedido por disputa/suporte">⏸️ Pausar Repasse</button>`)
+                        : `<button type="button" class="btn-action" style="padding: 4px 8px; font-size: 10.5px; border-color: #991B1B; color: #FF6B6B; background: #FEE2E2;" onclick="alternarPausaRepassePedido('${safeOrderId}', true, '${safeAlertId}')" title="Pausar repasse PIX deste pedido por disputa/suporte">⏸️ Pausar Repasse</button>`)
                     : '';
 
                 const rowClass = isAlertRowHighlighted(a.id) ? ' class="live-row-highlight"' : '';
@@ -5138,14 +5185,14 @@
                             <div style="margin-top: 4px;"><span class="badge badge-cyan" style="font-size: 10px;">${escapeHtml(a.plataforma || 'App')}</span></div>
                         </td>
                         <td>
-                            ${userName ? `<div style="font-weight: 700; color: #fff; font-size: 12.5px;">${escapeHtml(userName)}</div>` : ''}
+                            ${userName ? `<div style="font-weight: 700; color: var(--text-primary); font-size: 12.5px;">${escapeHtml(userName)}</div>` : ''}
                             <div style="color: var(--text-primary); font-size: 12px; word-break: break-all;">${escapeHtml(a.email || 'Não informado')}</div>
                             <div style="font-family: 'JetBrains Mono'; font-size: 10px; color: var(--cyan);">${escapeHtml((a.uid || 'anonimo').substring(0, 18))}${a.uid && a.uid.length > 18 ? '…' : ''}</div>
                         </td>
                         <td>${orderCellHtml}</td>
                         <td>
                             <div style="margin-bottom: 4px;"><span class="badge ${tipoColor}" style="font-size: 10px;">${tipoText}</span></div>
-                            <div style="font-size: 12.5px; color: #fff; font-weight: 600;">${escapeHtml(a.motivo || 'Acionamento de suporte')}</div>
+                            <div style="font-size: 12.5px; color: var(--text-primary); font-weight: 600;">${escapeHtml(a.motivo || 'Acionamento de suporte')}</div>
                             ${a.detalhes ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px; white-space: pre-wrap;">${escapeHtml(a.detalhes)}</div>` : ''}
                         </td>
                         <td>
@@ -5343,10 +5390,10 @@
                     ? `<div style="font-size:9.5px;color:var(--cyan);font-family:'JetBrains Mono';margin-top:2px;cursor:pointer;" onclick="copiarTextoSeguro('${safeTxidAttr}', 'TXID')" title="Clique para copiar TXID para conciliação no Itaú">TXID: ${escapeHtml(txidVal)} 📋</div>`
                     : '';
                 const paymentBadgeHtml = isPro
-                    ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(168,85,247,0.18);color:#D8B4FE;">💎 PRO PIX Itaú</span>${txidHtml}</div>`
+                    ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:#F3E8FF;color:#6B21A8;">💎 PRO PIX Itaú</span>${txidHtml}</div>`
                     : (isCard
-                        ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(255,179,0,0.18);color:#FFD54F;">💳 CARTÃO D+33</span>${stripeRef ? `<div style="font-size:9.5px;color:var(--text-muted);font-family:'JetBrains Mono';margin-top:2px;cursor:pointer;" onclick="copiarTextoSeguro('${safeStripeAttr}', 'ID Stripe')" title="Clique para copiar ID Stripe">${escapeHtml(stripeRef.substring(0, 16))}… 📋</div>` : ''}</div>`
-                        : `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:rgba(0,229,255,0.14);color:var(--cyan);">⚡ PIX Itaú</span>${txidHtml}</div>`);
+                        ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:#FEF3C7;color:#92400E;">💳 CARTÃO D+33</span>${stripeRef ? `<div style="font-size:9.5px;color:var(--text-muted);font-family:'JetBrains Mono';margin-top:2px;cursor:pointer;" onclick="copiarTextoSeguro('${safeStripeAttr}', 'ID Stripe')" title="Clique para copiar ID Stripe">${escapeHtml(stripeRef.substring(0, 16))}… 📋</div>` : ''}</div>`
+                        : `<div style="margin-top:3px;"><span style="display:inline-block;padding:2px 6px;border-radius:6px;font-size:9.5px;font-weight:700;background:#DBEAFE;color:var(--cyan);">⚡ PIX Itaú</span>${txidHtml}</div>`);
 
                 const clientEmail = (o.clientEmail || '').trim();
                 const clientDisplayName = o.clientName || (clientEmail ? clientEmail.split('@')[0] : 'Cliente App');
@@ -5363,19 +5410,19 @@
                 const safeDocIdAttr = escapeHtml((o.docId || '').replace(/['"\\]/g, ''));
                 const safeProfUidAttr = escapeHtml(profUid.replace(/['"\\]/g, ''));
                 const safePrestAttr = escapeHtml(prestadorNome.replace(/['"\\]/g, ''));
-                const btnExcluir = `<button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; border-color: rgba(255,59,48,0.5); color: #FF3B30;" onclick="confirmDeleteOrder('${safeDocIdAttr}')" title="Cancelar e Excluir Chamado">🗑️</button>`;
+                const btnExcluir = `<button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; border-color: #FEE2E2; color: #991B1B;" onclick="confirmDeleteOrder('${safeDocIdAttr}')" title="Cancelar e Excluir Chamado">🗑️</button>`;
                 const btnCopiarPix = (!isPro && profUid)
                     ? `<button class="btn-action" style="padding: 4px 7px; font-size: 10.5px;" onclick="copiarChavePixSegura('${safeProfUidAttr}', '${safeDocIdAttr}')" title="Descriptografar sob demanda e copiar Chave PIX com auditoria LGPD">📋 PIX</button>`
                     : '';
 
                 if (isPro) {
-                    actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: #D8B4FE; font-weight: 600;">Sem repasse</span> ${btnExcluir}</div>`;
+                    actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: #6B21A8; font-weight: 600;">Sem repasse</span> ${btnExcluir}</div>`;
                 } else if (isRepassado) {
                     actionHtml = `<div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;"><span style="font-size: 10.5px; color: var(--green); font-weight: 700;">✅ Pago</span> ${btnExcluir}</div>`;
                 } else if (isRepassePausado) {
                     actionHtml = `
                         <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: rgba(0, 230, 118, 0.14); border: 1px solid #00E676; color: #00E676;" onclick="alternarPausaRepassePedido('${safeDocIdAttr}', false, '')" title="Remover bloqueio de disputa e retomar repasse">
+                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: #DCFCE7; border: 1px solid #166534; color: #166534;" onclick="alternarPausaRepassePedido('${safeDocIdAttr}', false, '')" title="Remover bloqueio de disputa e retomar repasse">
                                 ▶️ Retomar Repasse
                             </button>
                             ${btnCopiarPix}
@@ -5385,7 +5432,7 @@
                 } else if (isConcluido && awaitingD33) {
                     actionHtml = `
                         <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: rgba(255, 179, 0, 0.16); border: 1px solid #FFB300; color: #FFD54F;" onclick="confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}', '${d33Str}')" title="Aguardando compensação Cartão D+33 (${d33Str})">
+                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: #FEF3C7; border: 1px solid #92400E; color: #92400E;" onclick="confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}', '${d33Str}')" title="Aguardando compensação Cartão D+33 (${d33Str})">
                                 ⏳ D+33 (${d33Str.substring(0, 5)})
                             </button>
                             ${btnCopiarPix}
@@ -5395,7 +5442,7 @@
                 } else if (isConcluido) {
                     actionHtml = `
                         <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: rgba(0, 230, 118, 0.2); border: 1px solid #00E676; color: #00E676;" onclick="confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}', '')" title="Confirmar PIX Realizado">
+                            <button class="btn-action" style="padding: 4px 7px; font-size: 10.5px; background: #DCFCE7; border: 1px solid #166534; color: #166534;" onclick="confirmarRepassePix('${safeDocIdAttr}', ${liquidoPrestador}, '${safePrestAttr}', '')" title="Confirmar PIX Realizado">
                                 💸 Confirmar PIX
                             </button>
                             ${btnCopiarPix}
@@ -5672,11 +5719,11 @@
                 const isEmAnalise = item.status === 'em_analise' || item.status === 'pendente';
                 const isRejeitado = item.status === 'rejeitado';
 
-                let statusBadge = '<span class="badge" style="background: rgba(255,183,77,0.15); color: #FFB74D; border: 1px solid #FFB74D;">⏳ Em Análise</span>';
+                let statusBadge = '<span class="badge" style="background: #FEF3C7; color: #92400E; border: 1px solid #92400E;">⏳ Em Análise</span>';
                 if (isApproved) {
-                    statusBadge = '<span class="badge" style="background: rgba(255,215,0,0.15); color: #FFD700; border: 1px solid #FFD700;">🛡️ Selo Ouro Verificado</span>';
+                    statusBadge = '<span class="badge" style="background: #FEF3C7; color: #92400E; border: 1px solid #92400E;">🛡️ Selo Ouro Verificado</span>';
                 } else if (isRejeitado) {
-                    statusBadge = '<span class="badge" style="background: rgba(255,0,128,0.15); color: var(--pink); border: 1px solid var(--pink);">⚠️ Revisão Solicitada</span>';
+                    statusBadge = '<span class="badge" style="background: #FCE7F3; color: var(--pink); border: 1px solid var(--pink);">⚠️ Revisão Solicitada</span>';
                 }
 
                 const dataEnvio = item.enviado_em ? new Date(item.enviado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Data não registrada';
@@ -5686,7 +5733,7 @@
                     const b64 = item[fieldKey];
                     if (!b64) return `<button class="btn-action" style="padding: 3px 6px; font-size: 10px; opacity: 0.35;" disabled title="Não anexado">${icon} ${escapeHtml(label)}</button>`;
                     const safeLabelAttr = escapeHtml(label.replace(/['"\\]/g, ''));
-                    return `<button class="btn-action" style="padding: 3px 6px; font-size: 10px; background: rgba(0,229,255,0.1); border-color: var(--cyan); color: var(--cyan);" onclick="abrirModalDocumento('${safeUidAttr}', '${fieldKey}', '${safeLabelAttr}')" title="Clique para ampliar">${icon} ${escapeHtml(label)}</button>`;
+                    return `<button class="btn-action" style="padding: 3px 6px; font-size: 10px; background: #DBEAFE; border-color: var(--cyan); color: var(--cyan);" onclick="abrirModalDocumento('${safeUidAttr}', '${fieldKey}', '${safeLabelAttr}')" title="Clique para ampliar">${icon} ${escapeHtml(label)}</button>`;
                 };
 
                 const docsHtml = `
@@ -5701,7 +5748,7 @@
                         ${btnDoc('Diploma / Formação', '🎓', 'doc_formacao_academica')}
                         ${btnDoc('Vínculo / CTPS', '💼', 'doc_experiencia_vinculo')}
                     </div>
-                    ${item.descricao_formacao ? `<div style="font-size: 11px; color: #FFD700; margin-top: 4px;">🎓 <strong>Formação:</strong> ${escapeHtml(item.descricao_formacao)}</div>` : ''}
+                    ${item.descricao_formacao ? `<div style="font-size: 11px; color: #92400E; margin-top: 4px;">🎓 <strong>Formação:</strong> ${escapeHtml(item.descricao_formacao)}</div>` : ''}
                     ${item.descricao_experiencia ? `<div style="font-size: 11px; color: var(--cyan); margin-top: 2px;">💼 <strong>Experiência:</strong> ${escapeHtml(item.descricao_experiencia)}</div>` : ''}
                     ${item.observacoes ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; font-style: italic;">Obs: ${escapeHtml(item.observacoes)}</div>` : ''}
                 `;
@@ -5709,12 +5756,12 @@
                 return `
                     <tr>
                         <td>
-                            <div style="font-weight: 700; color: #fff;">${escapeHtml(nome)}</div>
+                            <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(nome)}</div>
                             <div style="font-size: 11px; color: var(--cyan);">${escapeHtml(email)}</div>
                             <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(telefone)}</div>
                         </td>
                         <td>
-                            <div style="font-family: 'JetBrains Mono'; font-size: 12px; color: #fff;">${escapeHtml(cpf)}</div>
+                            <div style="font-family: 'JetBrains Mono'; font-size: 12px; color: var(--text-primary);">${escapeHtml(cpf)}</div>
                         </td>
                         <td>
                             ${docsHtml}
@@ -5726,15 +5773,15 @@
                         <td>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                 ${!isApproved ? `
-                                    <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: rgba(0, 230, 118, 0.2); border-color: #00E676; color: #00E676;" onclick="aprovarHomologacaoPrestador('${safeUidAttr}', '${safeNomeAttr}')">
+                                    <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: #DCFCE7; border-color: #166534; color: #166534;" onclick="aprovarHomologacaoPrestador('${safeUidAttr}', '${safeNomeAttr}')">
                                         ✅ Aprovar Selo Ouro
                                     </button>
                                 ` : `
-                                    <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: rgba(255, 215, 0, 0.15); border-color: #FFD700; color: #FFD700;" onclick="showToast('Selo Ouro já ativo para este prestador')">
+                                    <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: #FEF3C7; border-color: #92400E; color: #92400E;" onclick="showToast('Selo Ouro já ativo para este prestador')">
                                         🛡️ Selo Ouro Ativo
                                     </button>
                                 `}
-                                <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: rgba(255, 0, 128, 0.15); border-color: var(--pink); color: var(--pink);" onclick="reprovarHomologacaoPrestador('${safeUidAttr}', '${safeNomeAttr}')">
+                                <button class="btn-action" style="padding: 5px 9px; font-size: 11px; background: #FCE7F3; border-color: var(--pink); color: var(--pink);" onclick="reprovarHomologacaoPrestador('${safeUidAttr}', '${safeNomeAttr}')">
                                     ❌ Revisão
                                 </button>
                             </div>
@@ -5848,23 +5895,126 @@
             abrirModalImagem(`${label} - ${nome}`, safeSrc);
         }
 
+        window._docViewerZoom = 100;
+        window._docViewerRotation = 0;
+        window._docViewerBlobUrl = null;
+        window._docViewerExt = 'png';
+        window._docViewerFileName = 'documento_kyc';
+
+        function revokeDocBlobUrl() {
+            if (window._docViewerBlobUrl) {
+                try { URL.revokeObjectURL(window._docViewerBlobUrl); } catch (_) {}
+                window._docViewerBlobUrl = null;
+            }
+        }
+
+        function createDocBlobUrl(src) {
+            revokeDocBlobUrl();
+            try {
+                if (typeof src === 'string' && src.startsWith('data:')) {
+                    const commaIdx = src.indexOf(',');
+                    const header = src.slice(5, commaIdx);
+                    const b64 = src.slice(commaIdx + 1);
+                    const mime = (header.split(';')[0] || 'image/png').toLowerCase();
+                    if (mime.includes('jpeg') || mime.includes('jpg')) window._docViewerExt = 'jpg';
+                    else if (mime.includes('webp')) window._docViewerExt = 'webp';
+                    else if (mime.includes('pdf')) window._docViewerExt = 'pdf';
+                    else window._docViewerExt = 'png';
+                    const bin = atob(b64);
+                    const bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    const blob = new Blob([bytes], { type: mime });
+                    window._docViewerBlobUrl = URL.createObjectURL(blob);
+                }
+            } catch (_) {
+                window._docViewerBlobUrl = null;
+            }
+            return window._docViewerBlobUrl || src;
+        }
+
+        function applyDocTransform() {
+            const imgEl = document.getElementById('imageViewerImg');
+            const zoomLabel = document.getElementById('imageViewerZoomLabel');
+            if (!imgEl) return;
+            const z = window._docViewerZoom || 100;
+            const r = window._docViewerRotation || 0;
+            if (zoomLabel) zoomLabel.textContent = z + '%';
+            if (z <= 100) {
+                imgEl.style.width = 'auto';
+                imgEl.style.maxWidth = '100%';
+                imgEl.style.maxHeight = '64vh';
+            } else {
+                imgEl.style.maxWidth = 'none';
+                imgEl.style.maxHeight = 'none';
+                imgEl.style.width = z + '%';
+            }
+            imgEl.style.transform = `rotate(${r}deg)`;
+            imgEl.style.transformOrigin = 'center center';
+        }
+
+        function adjustDocZoom(delta) {
+            const next = Math.min(400, Math.max(100, (window._docViewerZoom || 100) + delta));
+            window._docViewerZoom = next;
+            applyDocTransform();
+        }
+
+        function resetDocZoom() {
+            window._docViewerZoom = 100;
+            window._docViewerRotation = 0;
+            applyDocTransform();
+        }
+
+        function rotateDocView() {
+            window._docViewerRotation = ((window._docViewerRotation || 0) + 90) % 360;
+            applyDocTransform();
+        }
+
+        function downloadDocImage() {
+            const href = window._docViewerBlobUrl;
+            if (!href) return;
+            const a = document.createElement('a');
+            a.href = href;
+            a.download = `${window._docViewerFileName || 'documento_kyc'}.${window._docViewerExt || 'png'}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
         function abrirModalImagem(titulo, base64Data) {
             const safeSrc = safeImgSrc(base64Data);
             if (!safeSrc) {
                 alert('Documento não anexado pelo prestador ou formato inválido.');
                 return;
             }
+            window._docViewerZoom = 100;
+            window._docViewerRotation = 0;
+            window._docViewerFileName = String(titulo || 'documento_kyc')
+                .toLowerCase()
+                .replace(/[^a-z0-9_-]+/g, '_')
+                .replace(/^_+|_+$/g, '') || 'documento_kyc';
+            const blobHref = createDocBlobUrl(safeSrc);
+
             const modal = document.getElementById('imageViewerModal');
             const titleEl = document.getElementById('imageViewerTitle');
             const imgEl = document.getElementById('imageViewerImg');
+            const newTabEl = document.getElementById('imageViewerNewTab');
             if (titleEl) titleEl.textContent = titulo;
             if (imgEl) imgEl.src = safeSrc;
+            if (newTabEl) newTabEl.href = blobHref;
+            applyDocTransform();
             if (modal) modal.style.display = 'flex';
         }
 
         function fecharModalImagem() {
             const modal = document.getElementById('imageViewerModal');
+            const imgEl = document.getElementById('imageViewerImg');
+            const newTabEl = document.getElementById('imageViewerNewTab');
             if (modal) modal.style.display = 'none';
+            if (imgEl) imgEl.src = '';
+            if (newTabEl) newTabEl.href = '#';
+            window._docViewerZoom = 100;
+            window._docViewerRotation = 0;
+            revokeDocBlobUrl();
         }
 
         // ============================================================
@@ -6065,7 +6215,7 @@
                     iconSize: [18, 18],
                     iconAnchor: [9, 9]
                 });
-                const slaTxt = sla.overdue ? `<br><strong style="color:#FF3D71;">🚨 ATRASO SLA (${sla.mins} min)</strong>` : '';
+                const slaTxt = sla.overdue ? `<br><strong style="color:#991B1B;">🚨 ATRASO SLA (${sla.mins} min)</strong>` : '';
                 L.marker(coords, { icon })
                     .bindPopup(`<strong>⚡ ${cat}</strong><br>Prestador: ${prof}<br>Cliente: ${cli}${slaTxt}`)
                     .addTo(window._liveOpsLayer);
@@ -6136,14 +6286,22 @@
     </script>
 
     <!-- MODAL DE VISUALIZAÇÃO DE DOCUMENTOS (LGPD) -->
-    <div id="imageViewerModal" style="display: none; position: fixed; inset: 0; background: rgba(5,6,10,0.9); backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px;" onclick="if(event.target === this) fecharModalImagem()">
-        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 750px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
-            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-                <strong id="imageViewerTitle" style="color: #fff; font-size: 15px;">Visualizar Documento</strong>
-                <button onclick="fecharModalImagem()" style="background: transparent; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer;">✕</button>
+    <div id="imageViewerModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px;" onclick="if(event.target === this) fecharModalImagem()">
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 860px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);">
+            <div style="padding: 14px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <strong id="imageViewerTitle" style="color: var(--text-primary); font-size: 15px;">Visualizar Documento</strong>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" class="btn-action" style="padding: 5px 10px; font-size: 12px;" onclick="adjustDocZoom(-50)" title="Diminuir zoom">－</button>
+                    <button type="button" id="imageViewerZoomLabel" class="btn-action" style="padding: 5px 10px; font-size: 12px; min-width: 54px; justify-content: center;" onclick="resetDocZoom()" title="Resetar zoom para 100%">100%</button>
+                    <button type="button" class="btn-action" style="padding: 5px 10px; font-size: 12px;" onclick="adjustDocZoom(50)" title="Aumentar zoom (até 400%)">＋</button>
+                    <button type="button" class="btn-action" style="padding: 5px 10px; font-size: 12px;" onclick="rotateDocView()" title="Girar 90°">↻ Girar 90°</button>
+                    <a id="imageViewerNewTab" href="#" target="_blank" rel="noopener noreferrer" class="btn-action" style="padding: 5px 10px; font-size: 12px; text-decoration: none;" title="Abrir documento em nova guia">↗ Nova guia</a>
+                    <button type="button" class="btn-action" style="padding: 5px 10px; font-size: 12px; border-color: var(--cyan); color: var(--cyan);" onclick="downloadDocImage()" title="Baixar documento">⬇ Baixar</button>
+                    <button type="button" onclick="fecharModalImagem()" style="background: transparent; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer; margin-left: 4px;" title="Fechar">✕</button>
+                </div>
             </div>
-            <div style="padding: 20px; text-align: center; overflow-y: auto; display: flex; align-items: center; justify-content: center;">
-                <img id="imageViewerImg" src="" style="max-width: 100%; max-height: 70vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+            <div id="imageViewerViewport" style="padding: 20px; overflow: auto; flex: 1; display: flex; background: #F8FAFC;">
+                <img id="imageViewerImg" src="" style="margin: auto; max-width: 100%; max-height: 64vh; border-radius: 8px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12); transition: transform 0.15s ease;">
             </div>
         </div>
     </div>

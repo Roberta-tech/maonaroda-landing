@@ -229,8 +229,18 @@
     const threshold = 220;
 
     function monitorDevTools() {
-        // Evita falsos positivos em telas muito estreitas/mobile ou zoom < 100%
+        // Evita falsos positivos em telas muito estreitas/mobile ou zoom do navegador (125%, 150%, 175%+)
         if (!window.outerWidth || !window.innerWidth || window.innerWidth < 360) return;
+        if (window.visualViewport && window.visualViewport.scale > 1.05) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const widthRatio = window.outerWidth / window.innerWidth;
+        const heightRatio = window.outerHeight / window.innerHeight;
+        if (dpr > 1.05 && widthRatio > 1.08 && heightRatio > 1.15 && Math.abs(widthRatio - heightRatio) < 0.35) {
+            devToolsOpen = false;
+            return;
+        }
+
         const widthDiff = window.outerWidth - window.innerWidth;
         const heightDiff = window.outerHeight - window.innerHeight;
 
