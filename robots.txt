@@ -2,8 +2,6 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /dossie.html
-Disallow: /apresentacao.html
 Disallow: /prestadores.json
 
 # Sitemap oficial indexado pelo Google Search Console
