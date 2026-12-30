@@ -1178,6 +1178,139 @@
                 bottom: 16px;
             }
         }
+
+        /* ===== Compactação visual e grade responsiva (tema claro) ===== */
+        html, body { max-width: 100%; }
+        .main-wrapper, .content-container, .tab-panel, .panel-card,
+        .metrics-grid > *, .topbar > *, .topbar-title > *, .topbar-actions > * {
+            box-sizing: border-box;
+            min-width: 0;
+        }
+        .main-wrapper { overflow-x: hidden; }
+        .content-container { overflow-x: hidden; }
+
+        /* Links sem sublinhado */
+        a, a:hover, a:focus, a.btn-action, .topbar a, .sidebar a, .nav-item {
+            text-decoration: none;
+        }
+
+        /* Grade dos KPIs */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        @media (min-width: 640px)  { .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (min-width: 1024px) { .metrics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (min-width: 1536px) { .metrics-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+        /* Grades com 4 cards: evita card órfão */
+        @media (min-width: 1024px) {
+            .metrics-grid:has(> .metric-card:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+
+        /* Cards KPI compactos */
+        .metric-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 14px 16px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .metric-card::before {
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+        }
+        .metric-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+        }
+        .metric-header { margin-bottom: 0; gap: 8px; }
+        .metric-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748B;
+            letter-spacing: 0.3px;
+        }
+        .metric-icon {
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
+            border-radius: 7px;
+            font-size: 14px;
+            background: #F8FAFC;
+        }
+        .metric-value {
+            font-family: inherit;
+            font-variant-numeric: tabular-nums;
+            font-size: 24px;
+            font-weight: 700;
+            color: #0F172A;
+            margin: 6px 0 4px;
+        }
+        .metric-sub { font-size: 11.5px; color: #64748B; }
+
+        /* Topbar enxuta */
+        .topbar {
+            height: auto;
+            min-height: 48px;
+            padding: 10px 20px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .topbar-title { gap: 8px; min-width: 0; }
+        .topbar-title h2 {
+            font-size: 17px;
+            white-space: nowrap;
+        }
+        .status-pill {
+            font-size: 11.5px;
+            padding: 3px 10px;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .topbar-actions { gap: 8px; flex-wrap: wrap; }
+        .topbar-actions .btn-action {
+            height: 32px;
+            padding: 0 10px;
+            font-size: 12px;
+            font-weight: 500;
+            border-radius: 7px;
+            white-space: nowrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .topbar-actions .btn-action svg { width: 14px; height: 14px; }
+        @media (min-width: 1200px) {
+            .topbar { flex-wrap: nowrap; }
+            .topbar-actions { flex-wrap: nowrap; }
+        }
+
+        /* Sidebar compacta no desktop */
+        @media (min-width: 1025px) {
+            .sidebar { width: 232px; }
+            .main-wrapper {
+                margin-left: 232px;
+                width: calc(100% - 232px);
+                max-width: calc(100% - 232px);
+            }
+        }
+        .nav-item { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
+        .nav-menu { padding: 14px 10px; gap: 3px; }
+        .nav-item svg { width: 18px; height: 18px; }
+        .sidebar-brand { padding: 16px; }
+        .sidebar-brand img { width: 34px; height: 34px; }
+        .content-container { padding: 20px; }
+
+        /* Tabelas e badges compactos */
+        th, td { padding: 8px 12px; }
+        td, table { font-size: 12.5px; }
+        .badge { font-size: 11px; padding: 2px 8px; }
+        .panel-header { padding: 14px 18px; }
     </style>
 </head>
 <body>
